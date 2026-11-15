@@ -3,9 +3,7 @@ import Link from "next/link";
 import {
   ArrowDown,
   ArrowUpRight,
-  BookOpen,
-  Clock3,
-  ListTree,
+  Search,
 } from "lucide-react";
 import LibraryExplorer from "@/components/library-explorer";
 import {
@@ -32,8 +30,8 @@ export const metadata: Metadata = {
     siteName: "FRAME",
     images: [{ url: CATALOG + "/og/library", width: 1200, height: 630, alt: "Каталог манхвы FRAME" }],
   },
-  twitter: { 
-    card: "summary_large_image", 
+  twitter: {
+    card: "summary_large_image",
     images: [CATALOG + "/og/library"],
     site: "@manhwa_frame",
   },
@@ -74,25 +72,18 @@ export default async function CatalogPage() {
           }),
         }}
       />
-      <section className="lib-hero">
+      <section className="lib-hero lib-masthead">
         <div className="lib-hero-copy">
-          <span className="lib-kicker">РАЗНЫЕ МИРЫ. ОДНА ПОЛКА.</span>
-          <h1>
-            История найдётся.
-            <br />
-            <em>Осталось открыть.</em>
-          </h1>
-          <p>
-            Манхва на русском — от уютной фермы в башне до второго шанса на поле
-            боя. Выбирай историю, находи нужную главу в Telegram или открывай страницу издателя.
-          </p>
+          <span className="lib-masthead-label">FRAME / 01</span>
+          <h1>Каталог манхвы</h1>
+          <p>Последние главы из Telegram, оглавления и ссылки на официальные издания.</p>
           <div className="lib-hero-actions">
-            <a href="#titles" className="lib-button">
-              Выбрать манхву <ArrowDown size={17} />
+            <a href="#fresh-chapters" className="lib-button">
+              Свежие главы <ArrowDown size={17} />
             </a>
-            <Link href="/catalog/guide" className="lib-text-link">
-              Как здесь всё устроено <ArrowUpRight size={16} />
-            </Link>
+            <a href="#titles" className="lib-outline">
+              Найти манхву <Search size={16} />
+            </a>
           </div>
           <div className="lib-hero-numbers">
             <span>
@@ -114,81 +105,16 @@ export default async function CatalogPage() {
                 width={b.coverWidth}
                 height={b.coverHeight}
               />
-              <span>FRAME / {String(i + 1).padStart(2, "0")}</span>
+
             </div>
           ))}
-          <span className="lib-art-label">ОТКРОЙ СВОЮ СЛЕДУЮЩУЮ</span>
+
         </div>
-      </section>
-      <section className="lib-promise" aria-label="О каталоге">
-        <span>
-          <BookOpen size={20} />
-          <strong>Главы по порядку</strong>
-          <small>С прямыми ссылками на посты</small>
-        </span>
-        <span>
-          <ListTree size={20} />
-          <strong>Нужное название найдётся</strong>
-          <small>На русском и английском</small>
-        </span>
-        <span>
-          <Clock3 size={20} />
-          <strong>Следим за продолжением</strong>
-          <small>Проверяем источники раз в час</small>
-        </span>
       </section>
       <LibraryExplorer books={books.map(summarize)} recent={recent} />
-      <section className="lib-how">
-        <div>
-          <span className="lib-kicker">С ЧЕГО НАЧАТЬ</span>
-          <h2>
-            Выбрать. Открыть.
-            <br />
-            Устроиться поудобнее.
-          </h2>
-          <Link href="/catalog/guide" className="lib-text-link">
-            Короткая инструкция <ArrowUpRight size={16} />
-          </Link>
-        </div>
-        <ol>
-          <li>
-            <span>01</span>
-            <div>
-              <h3>Найди свою манхву</h3>
-              <p>По названию, альтернативному переводу или любимому жанру.</p>
-            </div>
-          </li>
-          <li>
-            <span>02</span>
-            <div>
-              <h3>Открой оглавление</h3>
-              <p>
-                Начни с первой главы или перейди к той, на которой остановился.
-              </p>
-            </div>
-          </li>
-          <li>
-            <span>03</span>
-            <div>
-              <h3>Открой историю</h3>
-              <p>
-                Если у истории есть оглавление, открой нужный пост в Telegram.
-                У рекомендаций есть ссылка на официальное издание.
-              </p>
-            </div>
-          </li>
-        </ol>
-      </section>
       <section className="lib-faq">
-        <span className="lib-kicker">ПОПУЛЯРНЫЕ ВОПРОСЫ</span>
-        <h2>Перед первой главой</h2>
-        <details>
-          <summary>Что такое манхва?</summary>
-          <p>
-            Так называют корейские комиксы. В этой подборке — истории разных
-            жанров: фэнтези, экшен, романтика, комедия и драма.
-          </p>
-        </details>
+        <h2>Как читать</h2>
+        <Link href="/catalog/guide" className="lib-text-link">Инструкция <ArrowUpRight size={15} /></Link>
         <details>
           <summary>Где находятся сами главы?</summary>
           <p>

@@ -200,8 +200,8 @@ export default async function BookPage({
       </section>
       <section className="lib-about">
         <div>
-          <span className="lib-kicker">ОБ ЭТОЙ ИСТОРИИ</span>
-          <h2>Почему стоит открыть</h2>
+          <span className="lib-kicker">ОПИСАНИЕ</span>
+          <h2>О манхве</h2>
         </div>
         <div>
           <p>{b.about}</p>
@@ -232,13 +232,9 @@ export default async function BookPage({
         <section className="lib-channel-callout">
         <div>
           <span className="lib-kicker">ПРОДОЛЖЕНИЕ — В КАНАЛЕ</span>
-          <h2>
-            Следующая глава
-            <br />
-            может быть совсем близко.
-          </h2>
+          <h2>Главы в Telegram</h2>
           <p>
-            Подпишись на «{b.title}», чтобы возвращаться к новым публикациям.
+            В канале «{b.title}» появляются новые главы.
           </p>
         </div>
         <a
@@ -254,8 +250,8 @@ export default async function BookPage({
       <section className="lib-related">
         <div className="lib-section-heading">
           <div>
-            <span className="lib-kicker">РЯДОМ НА ПОЛКЕ</span>
-            <h2>Что почитать дальше</h2>
+            <span className="lib-kicker">ПОХОЖИЕ МАНХВЫ</span>
+            <h2>Рекомендации</h2>
           </div>
           <Link href="/catalog" className="lib-text-link">
             Весь каталог <ArrowUpRight size={16} />

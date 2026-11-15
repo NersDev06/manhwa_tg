@@ -65,10 +65,10 @@ export default function LibraryExplorer({ books, recent }: { books: BookSummary[
   );
   return (
     <>
-    <section className="lib-titles" aria-labelledby="fresh-heading">
+    <section id="fresh-chapters" className="lib-titles lib-fresh-section" aria-labelledby="fresh-heading">
       <div className="lib-section-heading">
         <div>
-          <span className="lib-kicker">ПОСЛЕДНИЕ ПУБЛИКАЦИИ В TELEGRAM</span>
+          <span className="lib-kicker">PDF В TELEGRAM</span>
           <h2 id="fresh-heading">Свежие главы</h2>
         </div>
         <div className="lib-genres">
@@ -99,9 +99,9 @@ export default function LibraryExplorer({ books, recent }: { books: BookSummary[
     <section id="titles" className="lib-titles">
       <div className="lib-section-heading">
         <div>
-          <span className="lib-kicker">ВЫБРАТЬ СЛЕДУЮЩУЮ ИСТОРИЮ</span>
+          <span className="lib-kicker">ВСЕ ТАЙТЛЫ</span>
           <h2>
-            {shelfOnly ? "Моя полка" : "На полке"} <span>{shelfOnly ? favorites.length : books.length}</span>
+            {shelfOnly ? "Моя полка" : "Манхвы"} <span>{shelfOnly ? favorites.length : books.length}</span>
           </h2>
         </div>
         <label className="lib-search">
@@ -150,7 +150,7 @@ export default function LibraryExplorer({ books, recent }: { books: BookSummary[
             value={order}
             onChange={(e) => setOrder(e.target.value)}
           >
-            <option value="editorial">На нашей полке</option>
+            <option value="editorial">Рекомендации FRAME</option>
             <option value="latest">Недавно обновились</option>
             <option value="chapters">Больше глав</option>
             <option value="alphabet">По алфавиту</option>
@@ -224,8 +224,8 @@ export default function LibraryExplorer({ books, recent }: { books: BookSummary[
       {!found.length && (
         <div className="lib-empty">
           <Search size={30} />
-          <h3>Пока ничего не нашли</h3>
-          <p>Попробуй другое название или убери фильтр жанра.</p>
+          <h3>Ничего не найдено</h3>
+          <p>Измени запрос или сбрось фильтры.</p>
           <button
             onClick={() => {
               setQuery("");

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Layers3, ArrowUpRight } from "lucide-react";
 import { SITE } from "@/lib/library";
 import "./library.css";
+import "./editorial.css";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   robots: { index: true, follow: true },
@@ -35,13 +36,14 @@ export default function LibraryLayout({
           </span>
         </Link>
         <nav aria-label="Навигация каталога">
-          <Link href="/catalog">Каталог</Link>
+          <Link href="/catalog#titles">Каталог</Link>
+          <Link href="/catalog#fresh-chapters">Главы</Link>
           <Link href="/catalog/guide">
             Как читать <ArrowUpRight size={14} />
           </Link>
         </nav>
         <span className="lib-header-note">
-          <i /> На русском · в Telegram
+          <i /> Telegram / WEBTOON
         </span>
       </header>
       <main id="library-main">{children}</main>
@@ -49,13 +51,13 @@ export default function LibraryLayout({
         <Link href="/catalog" className="lib-brand">
           <Layers3 size={23} />
           <span>
-            FRAME<small>ИСТОРИИ, К КОТОРЫМ ВОЗВРАЩАЮТСЯ</small>
+            FRAME<small>КАТАЛОГ МАНХВЫ</small>
           </span>
         </Link>
         <div>
           <Link href="/catalog">Все произведения</Link>
           <Link href="/catalog/guide">Помощь читателю</Link>
-          <span>Каталог читательских Telegram-каналов.</span>
+
         </div>
       </footer>
     </div>
