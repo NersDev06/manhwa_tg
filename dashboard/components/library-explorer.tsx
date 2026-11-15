@@ -1,18 +1,36 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Search, ArrowUpRight, ArrowRight, X } from "lucide-react";
+import { Search, ArrowUpRight, ArrowRight, Bookmark, X } from "lucide-react";
 import { chaptersLabel } from "@/lib/wording";
-import type { BookSummary } from "@/lib/library-types";
+import type { BookSummary, FreshChapter } from "@/lib/library-types";
+import { saveReadingPosition } from "@/lib/reading-position";
 const normalize = (s: string) =>
   s
     .toLocaleLowerCase("ru")
     .replaceAll("ё", "е")
     .replace(/[^\p{L}\p{N}]+/gu, " ");
-export default function LibraryExplorer({ books }: { books: BookSummary[] }) {
+const shelfKey = "frame-shelf-v1";
+
+export default function LibraryExplorer({ books, recent }: { books: BookSummary[]; recent: FreshChapter[] }) {
   const [query, setQuery] = useState(""),
     [genre, setGenre] = useState("Все"),
-    [order, setOrder] = useState("editorial");
+    [order, setOrder] = useState("editorial"),
+    [spotlight, setSpotlight] = useState(false),
+    [shelfOnly, setShelfOnly] = useState(false),
+    [favorites, setFavorites] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(shelfKey) || "[]");
+      if (Array.isArray(saved)) setFavorites(books.filter((book) => saved.includes(book.slug)).map((book) => book.slug));
+    } catch {}
+  }, [books]);
+  function toggleFavorite(slug: string) {
+    const next = favorites.includes(slug) ? favorites.filter((saved) => saved !== slug) : [...favorites, slug];
+    setFavorites(next);
+    try { localStorage.setItem(shelfKey, JSON.stringify(next)); } catch {}
+  }
+  const updates = (shelfOnly ? recent.filter((chapter) => favorites.includes(chapter.slug)) : recent).slice(0, 6);
   const genres = [
     "Все",
     "Фэнтези",
@@ -28,6 +46,8 @@ export default function LibraryExplorer({ books }: { books: BookSummary[] }) {
         .filter(
           (b) =>
             (genre === "Все" || b.genres.includes(genre)) &&
+            (!shelfOnly || favorites.includes(b.slug)) &&
+            (!spotlight || Boolean(b.spotlight)) &&
             normalize([b.title, b.english, ...b.aliases].join(" ")).includes(
               normalize(query),
             ),
@@ -39,17 +59,49 @@ export default function LibraryExplorer({ books }: { books: BookSummary[] }) {
               ? b.count - a.count
               : order === "latest"
                 ? (b.latestAt || "").localeCompare(a.latestAt || "")
-                : 0,
+                : Number(Boolean(b.spotlight)) - Number(Boolean(a.spotlight)),
         ),
-    [books, genre, order, query],
+    [books, favorites, genre, order, query, shelfOnly, spotlight],
   );
   return (
+    <>
+    <section className="lib-titles" aria-labelledby="fresh-heading">
+      <div className="lib-section-heading">
+        <div>
+          <span className="lib-kicker">ПОСЛЕДНИЕ ПУБЛИКАЦИИ В TELEGRAM</span>
+          <h2 id="fresh-heading">Свежие главы</h2>
+        </div>
+        <div className="lib-genres">
+          <button aria-pressed={shelfOnly} className={shelfOnly ? "selected" : ""} onClick={() => setShelfOnly((value) => !value)}>
+            Моя полка{favorites.length > 0 ? ` · ${favorites.length}` : ""}
+          </button>
+        </div>
+      </div>
+      {updates.length ? (
+        <div className="lib-fresh-grid">
+          {updates.map((chapter) => (
+            <a className="lib-fresh-link" href={chapter.url} key={chapter.url} target="_blank" rel="noopener noreferrer"
+              onClick={() => saveReadingPosition(chapter.slug, chapter.number, chapter.url)}>
+              <span>
+                <strong>{chapter.title} · глава {chapter.number}</strong>
+                <small>{chapter.label} · PDF в Telegram</small>
+              </span>
+              <ArrowUpRight size={17} />
+            </a>
+          ))}
+        </div>
+      ) : (
+        <p className="lib-directory-note">{shelfOnly && !favorites.length
+          ? "Добавь любимую манхву кнопкой закладки на карточке."
+          : "На этой полке пока нет опубликованных глав."}</p>
+      )}
+    </section>
     <section id="titles" className="lib-titles">
       <div className="lib-section-heading">
         <div>
           <span className="lib-kicker">ВЫБРАТЬ СЛЕДУЮЩУЮ ИСТОРИЮ</span>
           <h2>
-            На полке <span>{books.length}</span>
+            {shelfOnly ? "Моя полка" : "На полке"} <span>{shelfOnly ? favorites.length : books.length}</span>
           </h2>
         </div>
         <label className="lib-search">
@@ -69,7 +121,17 @@ export default function LibraryExplorer({ books }: { books: BookSummary[] }) {
         </label>
       </div>
       <div className="lib-filters">
-        <div className="lib-genres" aria-label="Жанры">
+        <div className="lib-genres" aria-label="Фильтры каталога">
+          <button aria-pressed={shelfOnly} className={shelfOnly ? "selected" : ""} onClick={() => setShelfOnly((value) => !value)}>
+            {shelfOnly ? "Только моя полка" : "Моя полка"}
+          </button>
+          <button
+            aria-pressed={spotlight}
+            className={spotlight ? "lib-spotlight-toggle selected" : "lib-spotlight-toggle"}
+            onClick={() => setSpotlight((value) => !value)}
+          >
+            В фокусе
+          </button>
           {genres.map((g) => (
             <button
               key={g}
@@ -132,19 +194,25 @@ export default function LibraryExplorer({ books }: { books: BookSummary[] }) {
             <div className="lib-card-copy">
               <span className="lib-card-genre">
                 {b.genres.slice(0, 2).join(" / ")}
+                {b.spotlight && <strong className="lib-spotlight-badge">{b.spotlight}</strong>}
               </span>
               <h3>
                 <Link href={"/catalog/" + b.slug}>{b.title}</Link>
               </h3>
+              <button type="button" className="lib-save-book" aria-pressed={favorites.includes(b.slug)}
+                aria-label={(favorites.includes(b.slug) ? "Убрать с моей полки: " : "Добавить на мою полку: ") + b.title}
+                onClick={() => toggleFavorite(b.slug)}>
+                <Bookmark size={17} fill={favorites.includes(b.slug) ? "currentColor" : "none"} />
+              </button>
               <p>{b.description}</p>
               <div className="lib-card-bottom">
                 <span>
-                  {chaptersLabel(b.count)}{" "}
+                  {b.channel ? chaptersLabel(b.count) : "Официальное чтение"}{" "}
                   {b.latest && <small>Последняя: {b.latest}</small>}
                 </span>
                 <Link
                   href={"/catalog/" + b.slug}
-                  aria-label={"Оглавление: " + b.title}
+                  aria-label={(b.channel ? "Оглавление: " : "Подробнее: ") + b.title}
                 >
                   <ArrowRight size={22} />
                 </Link>
@@ -162,6 +230,8 @@ export default function LibraryExplorer({ books }: { books: BookSummary[] }) {
             onClick={() => {
               setQuery("");
               setGenre("Все");
+              setSpotlight(false);
+              setShelfOnly(false);
             }}
           >
             Сбросить фильтры
@@ -169,5 +239,6 @@ export default function LibraryExplorer({ books }: { books: BookSummary[] }) {
         </div>
       )}
     </section>
+    </>
   );
 }

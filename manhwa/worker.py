@@ -11,6 +11,7 @@ from .store import now
 from bson.decimal128 import Decimal128
 from .seo import chapter_caption, public_metadata
 from . import promotions
+from . import admin_bot
 from .channel_setup import refresh_navigation
 from .telegram import DeliveryRejected, DeliveryUnknown
 
@@ -39,6 +40,7 @@ class Worker:
 
     def metrics(self):
         import resource, sys
+        from zoneinfo import ZoneInfo
         rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
         self.state(peak_memory_mb=round(rss / (1024 ** 2 if sys.platform == 'darwin' else 1024), 1))
         try:
@@ -50,9 +52,17 @@ class Worker:
             try:
                 chat = self.telegram.call('getChat', {'chat_id': sub['channel']})
                 count = self.telegram.call('getChatMemberCount', {'chat_id': sub['channel']})
+                measured = now()
                 self.store.subs.update_one({'_id': sub['_id']}, {'$set': {'telegram_stats': {
                     'subscribers': count, 'linked_chat_id': chat.get('linked_chat_id'),
-                    'username': chat.get('username'), 'updated': now()}}})
+                    'username': chat.get('username'), 'updated': measured}}})
+                day = measured.astimezone(ZoneInfo("Asia/Bishkek")).date().isoformat()
+                self.store.db.channel_audience.update_one(
+                    {"_id": f'{sub["_id"]}:{day}'},
+                    {"$setOnInsert": {"subscription": sub["_id"], "day": day,
+                                      "at": measured, "subscribers": count}},
+                    upsert=True,
+                )
             except Exception as exc:
                 log.warning('Channel metrics unavailable (%s)', type(exc).__name__)
 
@@ -225,6 +235,10 @@ class Worker:
             self.store.event('worker_started')
             metrics_at = 0
             promotions.recover(self.store)
+            if os.environ.get("DYNO"):
+                threading.Thread(target=admin_bot.run,
+                    args=(self.store, self.telegram, self.stop, self.lease_ok),
+                    name="owner-commands", daemon=True).start()
             while not self.stop.is_set():
                 import time
                 if time.monotonic() - metrics_at > 300:

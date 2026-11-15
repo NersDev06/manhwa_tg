@@ -417,6 +417,67 @@
 .lib-genres button:hover {
   border-color: var(--ll);
 }
+.lib-genres .lib-spotlight-toggle {
+  border-color: #c6d3b3;
+  background: #e3ead7;
+  color: #324832;
+}
+.lib-spotlight-badge {
+  display: inline-block;
+  margin-inline-start: 0.5em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #e3ead7;
+  color: #324832;
+  letter-spacing: normal;
+}
+.lib-fresh-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 10px;
+}
+.lib-fresh-link, .lib-neighbor-chapters a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 15px;
+  color: var(--li);
+  border: 1px solid var(--ll);
+  border-radius: 8px;
+  background: #f8f8f0;
+  font-size: 13px;
+}
+.lib-fresh-link:hover, .lib-neighbor-chapters a:hover { background: #e8eedb; }
+.lib-fresh-link small {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--lm);
+}
+.lib-fresh-link svg { flex-shrink: 0; }
+.lib-card-copy { position: relative; }
+.lib-card-copy h3 { padding-inline-end: 38px; }
+.lib-save-book {
+  position: absolute;
+  right: 0;
+  top: 17px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--ll);
+  border-radius: 6px;
+  background: #f8f8f0;
+  color: var(--li);
+}
+.lib-save-book:hover, .lib-save-book[aria-pressed="true"] { background: #e3ead7; }
+.lib-neighbor-chapters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+}
 .lib-genres button.selected {
   background: var(--li);
   color: #f1f1e7;

@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import titles from "@/data/titles.json";
+import recommendations from "@/data/recommendations.json";
 export const runtime = "nodejs";
 export const revalidate = 86400;
 export async function GET(
@@ -7,7 +8,7 @@ export async function GET(
   { params }: { params: Promise<{ slug: string }> },
 ) {
   const { slug } = await params;
-  const book = titles.find((b) => b.slug === slug);
+  const book = [...titles, ...recommendations].find((b) => b.slug === slug);
   if (slug !== "library" && !book)
     return new Response("Not found", { status: 404 });
   const heading = book?.title || "Найди свою следующую манхву";
@@ -59,7 +60,7 @@ export async function GET(
           <span>
             {book?.genres.join(" · ") || "Описания · Оглавления · Telegram"}
           </span>
-          <span>НА РУССКОМ ↗</span>
+          <span>{book && !("channel" in book) ? "РЕКОМЕНДАЦИЯ ↗" : "НА РУССКОМ ↗"}</span>
         </div>
       </div>
     ),

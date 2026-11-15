@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="520" viewBox="0 0 360 520">
+ <defs><linearGradient id="bg" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#55334c"/><stop offset="1" stop-color="#141925"/></linearGradient></defs>
+ <path fill="url(#bg)" d="M0 0h360v520H0z"/>
+ <g fill="none" stroke="#ffd3bc"><path opacity=".5" d="M20 20h320v480H20zM28 28h304v464H28z"/><circle cx="180" cy="205" r="118" opacity=".25"/><circle cx="180" cy="205" r="103" opacity=".18"/><path d="M82 338h196M120 420h120" opacity=".55"/><g stroke-width="3" stroke-linejoin="round"><path d="M74 192q53-62 106 0t106 0M74 220q53-62 106 0t106 0M74 248q53-62 106 0t106 0"/></g></g>
+ <g fill="#ffd3bc" text-anchor="middle" font-family="sans-serif"><text x="180" y="64" font-size="13" letter-spacing="4">FRAME</text><text x="180" y="390" font-size="31" font-weight="700" letter-spacing="2">ПРИЛИВ</text><text x="180" y="465" font-size="11" letter-spacing="3">ПОДБОРКА / 03</text></g>
+</svg>

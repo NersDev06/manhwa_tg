@@ -9,7 +9,9 @@ export type Book = {
   title: string;
   english: string;
   aliases: string[];
-  channel: string;
+  channel: string | null;
+  spotlight?: string | null;
+  status?: string;
   cover: string;
   coverWidth: number;
   coverHeight: number;
@@ -25,4 +27,12 @@ export type BookSummary = Omit<Book, "chapters"> & {
   count: number;
   latest: string | null;
   latestAt: string | null;
+};
+export type FreshChapter = {
+  slug: string;
+  title: string;
+  number: string;
+  url: string;
+  at: string;
+  label: string;
 };

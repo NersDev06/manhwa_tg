@@ -2,11 +2,12 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { db } from "./db";
 import definitions from "@/data/titles.json";
+import recommendations from "@/data/recommendations.json";
 import snapshot from "@/data/library-snapshot.json";
 import type { Book, BookSummary, Chapter } from "./library-types";
 export const SITE = "https://manhwa-frame.vercel.app";
 export const CATALOG = SITE + "/catalog";
-export const titles = definitions;
+export const titles = [...definitions, ...recommendations];
 export const jsonLd = (data: unknown) =>
   JSON.stringify(data).replace(/</g, "\\u003c");
 export const formatNumber = (n: number) =>
@@ -29,11 +30,11 @@ export const summarize = (book: Book): BookSummary => {
     latestAt: chapters.at(-1)?.at || null,
   };
 };
-export const getBooks = unstable_cache(
+const getPublishedBooks = unstable_cache(
   async (): Promise<Book[]> => {
     try {
       const d = await db();
-      const ids = titles.map((b) => b.subscription);
+      const ids = definitions.map((b) => b.subscription);
       const [subs, jobs] = await Promise.all([
         d
           .collection("subscriptions")
@@ -57,7 +58,7 @@ export const getBooks = unstable_cache(
           .sort({ volume: 1, number: 1 })
           .toArray(),
       ]);
-      return titles.map(({ subscription, ...definition }) => {
+      return definitions.map(({ subscription, ...definition }) => {
         const chapters: Chapter[] = jobs
           .filter((j) => j.subscription === subscription)
           .map((j) => ({
@@ -85,7 +86,7 @@ export const getBooks = unstable_cache(
       });
     } catch {
       // Only verified public chapter links are in this fallback. Private fields never leave the server.
-      return titles.map(({ subscription: _, ...definition }) => ({
+      return definitions.map(({ subscription: _, ...definition }) => ({
         ...definition,
         ...snapshot.find((b) => b.slug === definition.slug)!,
       }));
@@ -94,6 +95,18 @@ export const getBooks = unstable_cache(
   ["public-library-v1"],
   { revalidate: 300 },
 );
+export async function getBooks(): Promise<Book[]> {
+  const books = await getPublishedBooks();
+  return [
+    ...books,
+    ...recommendations.map((book) => ({
+      ...book,
+      channel: null,
+      chapters: [],
+      checkedAt: null,
+    })),
+  ];
+}
 export async function getBook(slug: string) {
   return (await getBooks()).find((b) => b.slug === slug);
 }

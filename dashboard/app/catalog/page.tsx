@@ -14,17 +14,18 @@ import {
   summarize,
   jsonLd,
   formatNumber,
+  date,
 } from "@/lib/library";
 export const revalidate = 300;
 export const metadata: Metadata = {
   title: { absolute: "Манхва на русском — каталог Telegram-каналов | FRAME" },
-  description: "Восемь произведений манхвы на русском языке с полными оглавлениями и прямыми ссылками на главы в Telegram. Фэнтези, экшен, романтика.",
+  description: "Каталог манхвы на русском: новые серии, рекомендации, оглавления Telegram-каналов и ссылки на официальное чтение.",
   keywords: ["манхва", "манхва на русском", "читать манхву", "telegram манхва", "корейские комиксы", "webtoon"],
   alternates: { canonical: CATALOG },
   openGraph: {
     title: "FRAME — найди свою следующую манхву",
     description:
-      "Восемь историй, оглавления и прямые ссылки на главы на русском.",
+      "Новые серии, рекомендации и прямые ссылки на чтение.",
     url: CATALOG,
     type: "website",
     locale: "ru_RU",
@@ -40,6 +41,17 @@ export const metadata: Metadata = {
 export default async function CatalogPage() {
   const books = await getBooks(),
     total = books.reduce((n, b) => n + b.chapters.length, 0);
+  const recent = books
+    .flatMap((book) =>
+      book.chapters
+        .flatMap((chapter) => chapter.at && chapter.urls[0] ? [{
+          slug: book.slug, title: book.title, number: chapter.number,
+          url: chapter.urls[0], at: chapter.at, label: date(chapter.at),
+        }] : [])
+        .sort((a, b) => b.at.localeCompare(a.at))
+        .slice(0, 6),
+    )
+    .sort((a, b) => b.at.localeCompare(a.at));
   return (
     <>
       <script
@@ -64,7 +76,7 @@ export default async function CatalogPage() {
       />
       <section className="lib-hero">
         <div className="lib-hero-copy">
-          <span className="lib-kicker">ВОСЕМЬ МИРОВ. ОДНА ПОЛКА.</span>
+          <span className="lib-kicker">РАЗНЫЕ МИРЫ. ОДНА ПОЛКА.</span>
           <h1>
             История найдётся.
             <br />
@@ -72,7 +84,7 @@ export default async function CatalogPage() {
           </h1>
           <p>
             Манхва на русском — от уютной фермы в башне до второго шанса на поле
-            боя. Выбирай историю, находи нужную главу и читай в Telegram.
+            боя. Выбирай историю, находи нужную главу в Telegram или открывай страницу издателя.
           </p>
           <div className="lib-hero-actions">
             <a href="#titles" className="lib-button">
@@ -125,7 +137,7 @@ export default async function CatalogPage() {
           <small>Проверяем источники раз в час</small>
         </span>
       </section>
-      <LibraryExplorer books={books.map(summarize)} />
+      <LibraryExplorer books={books.map(summarize)} recent={recent} />
       <section className="lib-how">
         <div>
           <span className="lib-kicker">С ЧЕГО НАЧАТЬ</span>
@@ -158,10 +170,10 @@ export default async function CatalogPage() {
           <li>
             <span>03</span>
             <div>
-              <h3>Продолжай в Telegram</h3>
+              <h3>Открой историю</h3>
               <p>
-                Главы находятся в каналах. Подпишись на интересные истории,
-                чтобы следить за продолжением.
+                Если у истории есть оглавление, открой нужный пост в Telegram.
+                У рекомендаций есть ссылка на официальное издание.
               </p>
             </div>
           </li>
@@ -180,8 +192,8 @@ export default async function CatalogPage() {
         <details>
           <summary>Где находятся сами главы?</summary>
           <p>
-            В Telegram-каналах из каталога. На странице каждой истории есть
-            оглавление и ссылки на опубликованные PDF.
+            У тайтлов с Telegram-каналом есть оглавление и ссылки на опубликованные PDF.
+            У редакционных рекомендаций — ссылка на страницу издателя с доступными выпусками.
           </p>
         </details>
         <details>

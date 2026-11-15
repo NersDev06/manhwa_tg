@@ -1,0 +1,158 @@
+[
+  {
+    "slug": "kak-vyzhit-stranstvuyushchemu-rytsaryu",
+    "title": "Как выжить странствующему рыцарю",
+    "english": "How to Survive as a Wandering Knight",
+    "aliases": [
+      "Руководство по выживанию странствующего рыцаря",
+      "The Wandering Knight’s Survival Manual"
+    ],
+    "cover": "/covers/editorial-kak-vyzhit-stranstvuyushchemu-rytsaryu.svg",
+    "coverWidth": 360,
+    "coverHeight": 520,
+    "genres": [
+      "Фэнтези",
+      "Приключения"
+    ],
+    "tone": "#d2d9ad",
+    "description": "Иоганн получает вторую жизнь в дворянской семье и ищет своё место в мире странствующих рыцарей.",
+    "about": "В приключении важны находчивость и умение договариваться: знания из прошлой жизни помогают Иоганну там, где одного меча недостаточно. Хороший выбор после истории об Энкриде, если хочется средневекового фэнтези с путешествиями.",
+    "reference": "https://www.webtoons.com/en/fantasy/how-to-survive-as-a-wandering-knight/list?title_no=11051",
+    "spotlight": "Набирает интерес",
+    "status": "Выходит"
+  },
+  {
+    "slug": "ballada-o-voine",
+    "title": "Баллада о воине",
+    "english": "The Warrior’s Ballad",
+    "aliases": [
+      "Баллада воина",
+      "Ballad of the Hero"
+    ],
+    "cover": "/covers/editorial-ballada-o-voine.svg",
+    "coverWidth": 360,
+    "coverHeight": 520,
+    "genres": [
+      "Фэнтези",
+      "Экшен"
+    ],
+    "tone": "#d7c9d1",
+    "description": "Павший мечник спустя сто лет возвращается к жизни и пытается понять, что на самом деле произошло в его последней войне.",
+    "about": "За второй жизнью героя скрывается загадка первой. Если тебе нравится в «Регрессоре» то, как прошлое мешает строить будущее, здесь похожий вопрос раскрывается через судьбу имперского мечника.",
+    "reference": "https://www.webtoons.com/en/action/the-warriors-ballad/list?title_no=11210",
+    "spotlight": "Свежая серия",
+    "status": "Выходит"
+  },
+  {
+    "slug": "tidal-warning",
+    "title": "Tidal Warning",
+    "english": "Tidal Warning",
+    "aliases": [
+      "Предупреждение о приливе",
+      "해일주의보"
+    ],
+    "cover": "/covers/editorial-tidal-warning.svg",
+    "coverWidth": 360,
+    "coverHeight": 520,
+    "genres": [
+      "Романтика",
+      "Драма"
+    ],
+    "tone": "#d9c4c0",
+    "description": "Первая любовь Данби возвращается после долгой разлуки — и оказывается её новым начальником.",
+    "about": "Завязка превращает привычную рабочую обстановку в историю о втором шансе: Данби хочет держаться подальше от прошлого, а встреча ставит под сомнение её планы. Подойдёт тем, кто ищет современную романтическую драму.",
+    "reference": "https://www.webtoons.com/en/romance/tidal-warning/list?title_no=11539",
+    "spotlight": "Свежая серия",
+    "status": "Выходит"
+  },
+  {
+    "slug": "plan-pererozhdyonnogo-nayomnika",
+    "title": "План перерождённого наёмника",
+    "english": "The Regressed Mercenary Has a Plan",
+    "aliases": [
+      "План вернувшегося наёмника",
+      "The Regressed Mercenary’s Machinations"
+    ],
+    "cover": "/covers/editorial-plan-pererozhdyonnogo-nayomnika.svg",
+    "coverWidth": 360,
+    "coverHeight": 520,
+    "genres": [
+      "Фэнтези",
+      "Регрессия"
+    ],
+    "tone": "#d6bb9c",
+    "description": "Король наёмников возвращается в юность и получает шанс спасти семью до того, как начнётся война.",
+    "about": "Герою приходится заново заслужить доверие и подготовить людей к угрозе, о которой пока знает только он. Ближе всего к «Регрессору падшего дома» по сочетанию семейной истории и военной стратегии.",
+    "reference": "https://www.webtoons.com/en/action/the-regressed-mercenary-has-a-plan/list?title_no=7261",
+    "spotlight": null,
+    "status": "Выходит"
+  },
+  {
+    "slug": "zvyozdnyy-master-mecha",
+    "title": "Звёздный мастер меча",
+    "english": "The Stellar Swordmaster",
+    "aliases": [
+      "Мастер меча, охватывающий звёзды",
+      "Star-Embracing Swordmaster",
+      "Star-Fostered Swordmaster"
+    ],
+    "cover": "/covers/editorial-zvyozdnyy-master-mecha.svg",
+    "coverWidth": 360,
+    "coverHeight": 520,
+    "genres": [
+      "Фэнтези",
+      "Экшен"
+    ],
+    "tone": "#b8cbd6",
+    "description": "Влад из трущоб берётся за меч и вступает на службу знатному дому, чтобы изменить свою судьбу.",
+    "about": "Главное удовольствие здесь — следить, как герой шаг за шагом обретает мастерство. Меч подсказывает путь, но пройти его Влад должен сам. Подойдёт любителям историй о становлении рыцаря.",
+    "reference": "https://www.webtoons.com/en/action/the-stellar-swordmaster/list?title_no=5988",
+    "spotlight": null,
+    "status": "Выходит"
+  },
+  {
+    "slug": "kak-vyzhit-v-akademii",
+    "title": "Как выжить в академии",
+    "english": "The Extra’s Academy Survival Guide",
+    "aliases": [
+      "Руководство по выживанию в академии",
+      "How to Survive at the Academy"
+    ],
+    "cover": "/covers/editorial-kak-vyzhit-v-akademii.svg",
+    "coverWidth": 360,
+    "coverHeight": 520,
+    "genres": [
+      "Фэнтези",
+      "Приключения"
+    ],
+    "tone": "#d1d6bc",
+    "description": "Игрок оказывается на месте изгоя в знакомой академии и пытается дожить до выпуска, не меняя сюжет.",
+    "about": "Знание игры даёт Эду преимущество, пока его собственные поступки не начинают менять события. Это вариант для тех, кому в «Выбери меня!» интереснее всего правила мира и выбор героя в роли второстепенного персонажа.",
+    "reference": "https://www.webtoons.com/en/fantasy/the-extras-academy-survival-guide/list?title_no=6465",
+    "spotlight": null,
+    "status": "Выходит"
+  },
+  {
+    "slug": "velichayshiy-zastroyshchik",
+    "title": "Величайший застройщик",
+    "english": "The Greatest Estate Developer",
+    "aliases": [
+      "Система всемогущего дизайнера",
+      "Лучший инженер в мире",
+      "The World's Best Engineer"
+    ],
+    "cover": "/covers/editorial-velichayshiy-zastroyshchik.svg",
+    "coverWidth": 360,
+    "coverHeight": 520,
+    "genres": [
+      "Фэнтези",
+      "Комедия"
+    ],
+    "tone": "#d8c5a0",
+    "description": "Инженер просыпается в теле дворянина и пытается вытащить его семью из долгов с помощью строительных проектов.",
+    "about": "Здесь задачи решают чертежами, сделками и изобретательностью. Если нравится наблюдать, как герой «Одиночного фермерства» обустраивает новый мир, эта завершённая комедия предлагает похожее удовольствие с упором на стройку.",
+    "reference": "https://www.webtoons.com/en/fantasy/the-greatest-estate-developer/list?title_no=3596",
+    "spotlight": null,
+    "status": "Завершена"
+  }
+]

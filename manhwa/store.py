@@ -26,6 +26,8 @@ class Store:
         self.jobs.create_index([('subscription', 1), ('volume', 1), ('number', 1)], unique=True, name='chapter_identity')
         self.db.events.create_index('at', expireAfterSeconds=30 * 86400)
         self.db.events.create_index([('at', -1)])
+        self.db.channel_audience.create_index('at', expireAfterSeconds=90 * 86400)
+        self.db.channel_audience.create_index('day')
         self.db.outbox.create_index([('kind', 1), ('status', 1), ('created', 1)])
 
     def event(self, kind, subscription=None, job=None, **fields):

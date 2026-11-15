@@ -7,6 +7,10 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     const d = await db();
+    const weekAgo = new Date(Date.now() - 7 * 86400000);
+    const weekAgoDay = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Bishkek", year: "numeric", month: "2-digit", day: "2-digit",
+    }).format(weekAgo);
     const [
       subscriptions,
       counts,
@@ -17,6 +21,8 @@ export async function GET() {
       hours,
       events,
       control,
+      audience,
+      weekly,
     ] = await Promise.all([
       d
         .collection("subscriptions")
@@ -141,7 +147,20 @@ export async function GET() {
         .limit(60)
         .toArray(),
       d.collection("runtime").findOne({ _id: "publisher_control" as never }),
+      d.collection("channel_audience").find({ day: weekAgoDay },
+        { projection: { _id: 0, subscription: 1, subscribers: 1 } }).toArray(),
+      d.collection("jobs").aggregate([
+        { $match: { status: "sent", sent_at: { $gte: weekAgo } } },
+        { $group: {
+          _id: "$subscription",
+          chapters: { $sum: 1 },
+          pdfBytes: { $sum: "$pdf_stats.bytes" },
+          measured: { $sum: { $cond: [{ $isNumber: "$pdf_stats.bytes" }, 1, 0] } },
+        } },
+      ]).toArray(),
     ]);
+    const previous = new Map(audience.map((a) => [String(a.subscription), a.subscribers]));
+    const weekByChannel = new Map(weekly.map((w) => [String(w._id), w]));
     return NextResponse.json(
       {
         at: new Date(),
@@ -171,7 +190,11 @@ export async function GET() {
               error: worker.error,
             }
           : null,
-        channels: subscriptions.map((s) => ({
+        channels: subscriptions.map((s) => {
+          const before = previous.get(String(s._id));
+          const current = s.telegram_stats?.subscribers;
+          const w = weekByChannel.get(String(s._id));
+          return ({
           id: String(s._id),
           title:
             s.main_title_override ||
@@ -185,6 +208,13 @@ export async function GET() {
           source_health: s.source_health || {},
           available_sources: s.available_sources || [],
           stats: s.telegram_stats || null,
+          week: {
+            delta: typeof before === "number" && typeof current === "number"
+              ? current - before : null,
+            chapters: w?.chapters || 0,
+            pdfBytes: w?.pdfBytes || 0,
+            measured: w?.measured || 0,
+          },
           counts: Object.fromEntries(
             counts
               .filter((c) => c._id.subscription === s._id)
@@ -193,7 +223,8 @@ export async function GET() {
           latest: counts.find(
             (c) => c._id.subscription === s._id && c._id.status === "sent",
           )?.latest,
-        })),
+          });
+        }),
         recent: recent.map((j) => ({
           id: String(j._id),
           subscription: j.subscription,

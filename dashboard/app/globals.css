@@ -677,6 +677,16 @@ h1 {
 .channel-panel {
   margin-bottom: 22px;
 }
+.audience-week > summary {
+  cursor: pointer;
+  padding: 14px 18px;
+  font-weight: 600;
+}
+.audience-week > p {
+  padding: 0 18px 12px;
+  opacity: .75;
+  font-size: 13px;
+}
 .count-badge {
   font-size: 9px;
   color: #9aa2aa;

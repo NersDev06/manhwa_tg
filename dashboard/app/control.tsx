@@ -53,6 +53,7 @@ type Channel = {
     username?: string;
     updated: string;
   } | null;
+  week?: { delta: number | null; chapters: number; pdfBytes: number; measured: number };
   counts: Record<string, number>;
   latest?: string;
 };
@@ -727,6 +728,29 @@ export default function Control({ initialAuth }: { initialAuth: boolean }) {
                     {data.paused ? "Продолжить всё" : "Приостановить всё"}
                   </button>
                 </section>
+              )}
+              {tab === "channels" && (
+                <details className="panel audience-week">
+                  <summary>Сводка за 7 дней</summary>
+                  <p>Изменение общего числа подписок, опубликованные главы и объём отправленных PDF. Трафик скачивания сюда не входит.</p>
+                  <div className="table-scroll">
+                    <table>
+                      <thead><tr><th>Канал</th><th>Изменение подписок</th><th>Главы</th><th>PDF</th></tr></thead>
+                      <tbody>
+                        {data.channels.map((c) => (
+                          <tr key={c.id}>
+                            <td>{c.title}</td>
+                            <td>{c.week?.delta == null ? "Нет замера неделю назад" :
+                              c.week.delta > 0 ? `+${c.week.delta}` : number(c.week.delta)}</td>
+                            <td>{c.week ? number(c.week.chapters) : "—"}</td>
+                            <td>{!c.week || (c.week.chapters > 0 && c.week.measured === 0) ? "—" :
+                              `${number(Math.round(c.week.pdfBytes / 1e6))} МБ${c.week.measured < c.week.chapters ? " · неполные данные" : ""}`}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
               )}
               {(tab === "overview" || tab === "channels") && (
                 <section className="panel channel-panel">

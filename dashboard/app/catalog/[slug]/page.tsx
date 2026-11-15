@@ -9,7 +9,7 @@ import {
   ChevronRight,
   Clock3,
 } from "lucide-react";
-import ChapterDirectory from "@/components/chapter-directory";
+import ChapterDirectory, { ReadingLink } from "@/components/chapter-directory";
 import {
   getBook,
   getBooks,
@@ -37,12 +37,14 @@ export async function generateMetadata({
     ...b.genres,
     "манхва",
     "читать онлайн",
-    "на русском",
+    ...(b.channel ? ["на русском"] : []),
   ];
   
   return {
-    title: `${b.title} — главы на русском`,
-    description: `${b.description} ${b.chapters.length} глав опубликовано. Оглавление и Telegram-канал.`,
+    title: b.channel ? `${b.title} — главы на русском` : `${b.title} — описание и где читать`,
+    description: b.channel
+      ? `${b.description} ${b.chapters.length} глав опубликовано. Оглавление и Telegram-канал.`
+      : `${b.description} Место официальной публикации и похожие манхвы.`,
     keywords,
     alternates: { canonical: CATALOG + "/" + b.slug },
     openGraph: {
@@ -111,7 +113,7 @@ export default async function BookPage({
             {
               "@context": "https://schema.org",
               "@type": "WebPage",
-              name: b.title + " — главы на русском",
+              name: b.title + (b.channel ? " — главы на русском" : " — описание и где читать"),
               url: CATALOG + "/" + b.slug,
               description: b.description,
               about: {
@@ -149,6 +151,7 @@ export default async function BookPage({
         </div>
         <div className="lib-detail-copy">
           <div className="lib-tags">
+            {b.spotlight && <span>{b.spotlight}</span>}
             {b.genres.map((g) => (
               <span key={g}>{g}</span>
             ))}
@@ -158,36 +161,32 @@ export default async function BookPage({
           <p className="lib-detail-lead">{b.description}</p>
           <div className="lib-detail-actions">
             {first && (
-              <a
-                href={first.urls[0]}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="lib-button"
-              >
+              <ReadingLink slug={b.slug} chapter={first} className="lib-button">
                 Читать с начала <ArrowUpRight size={17} />
+              </ReadingLink>
+            )}
+            {b.channel ? (
+              <a href="#chapters" className="lib-outline">
+                Оглавление <ArrowDown size={16} />
+              </a>
+            ) : (
+              <a href={b.reference} target="_blank" rel="noopener noreferrer" className="lib-button">
+                Открыть на WEBTOON <ArrowUpRight size={17} />
               </a>
             )}
-            <a href="#chapters" className="lib-outline">
-              Оглавление <ArrowDown size={16} />
-            </a>
           </div>
           <div className="lib-detail-facts">
             <span>
               <BookOpen size={17} />
-              {chaptersLabel(b.chapters.length)} в канале
+              {b.channel ? `${chaptersLabel(b.chapters.length)} в канале` : "Официальное издание на английском"}
             </span>
             <span>
               <Clock3 size={17} />
-              Проверяем раз в час
+              {b.channel ? "Проверяем раз в час" : b.status}
             </span>
           </div>
           {last && (
-            <a
-              className="lib-latest"
-              href={last.urls[0]}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
+            <ReadingLink slug={b.slug} chapter={last} className="lib-latest">
               <span>
                 Последняя публикация<strong>Глава {last.number}</strong>
               </span>
@@ -195,7 +194,7 @@ export default async function BookPage({
                 {date(last.at)}
                 <ArrowUpRight size={18} />
               </span>
-            </a>
+            </ReadingLink>
           )}
         </div>
       </section>
@@ -206,27 +205,31 @@ export default async function BookPage({
         </div>
         <div>
           <p>{b.about}</p>
-          <p>
-            В оглавлении ниже собраны опубликованные главы на русском. Можно
-            начать сначала или перейти прямо к нужному номеру. Если глава
-            разделена на несколько файлов, рядом указаны все части.
-          </p>
+          {b.channel ? (
+            <p>
+              В оглавлении ниже собраны опубликованные главы на русском. Если
+              глава разделена на несколько файлов, рядом указаны все части.
+            </p>
+          ) : (
+            <p>Это редакционная рекомендация. Список доступных выпусков находится на WEBTOON.</p>
+          )}
           <details className="lib-aliases">
             <summary>Другие названия этой манхвы</summary>
             <p>{Array.from(new Set([b.english, ...b.aliases])).join(" · ")}</p>
           </details>
-          <a
+          {b.channel && <a
             href={b.reference}
             className="lib-reference"
             target="_blank"
             rel="noopener noreferrer"
           >
             Страница произведения у издателя <ArrowUpRight size={13} />
-          </a>
+          </a>}
         </div>
       </section>
-      <ChapterDirectory slug={b.slug} chapters={b.chapters} />
-      <section className="lib-channel-callout">
+      {b.channel && <>
+        <ChapterDirectory slug={b.slug} chapters={b.chapters} />
+        <section className="lib-channel-callout">
         <div>
           <span className="lib-kicker">ПРОДОЛЖЕНИЕ — В КАНАЛЕ</span>
           <h2>
@@ -246,7 +249,8 @@ export default async function BookPage({
         >
           Открыть Telegram-канал <ArrowUpRight size={18} />
         </a>
-      </section>
+        </section>
+      </>}
       <section className="lib-related">
         <div className="lib-section-heading">
           <div>
@@ -271,7 +275,7 @@ export default async function BookPage({
                 <small>{x.genres.slice(0, 2).join(" / ")}</small>
                 <h3>{x.title}</h3>
                 <span>
-                  {chaptersLabel(x.chapters.length)} <ArrowUpRight size={15} />
+                  {x.channel ? chaptersLabel(x.chapters.length) : "Официальное чтение"} <ArrowUpRight size={15} />
                 </span>
               </div>
             </Link>

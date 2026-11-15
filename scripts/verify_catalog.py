@@ -9,6 +9,8 @@ ROOT=Path(__file__).resolve().parents[1]
 
 def check(base):
     titles=json.loads((ROOT/'dashboard/data/titles.json').read_text())
+    recommendations=json.loads((ROOT/'dashboard/data/recommendations.json').read_text())
+    books=titles+recommendations
     def page(path):
         r=requests.get(base+path,timeout=60)
         assert r.status_code==200,(path,r.status_code)
@@ -16,7 +18,8 @@ def check(base):
     r,home=page('/catalog')
     assert home.select_one('meta[name=robots]')['content']=='index, follow'
     assert len(home.select('h1'))==1
-    assert len(home.select('.lib-book-card'))==8
+    assert len(home.select('.lib-book-card'))==len(books)
+    assert len(home.select('.lib-spotlight-badge'))==sum(bool(b.get('spotlight')) for b in recommendations)
     assert home.select_one('link[rel=canonical]')['href']=='https://manhwa-frame.vercel.app/catalog'
     for marker in ['MONGODB_URI','TELEGRAM_BOT_TOKEN','sent_parts','preview_receipt','file_id']:
         assert marker not in r.text,marker
@@ -32,14 +35,19 @@ def check(base):
         assert scripts
         for script in scripts:json.loads(script.string)
         links=soup.select('.lib-chapter>a')
-        assert links
-        assert all(a['href'].startswith(book['channel']+'/') for a in links)
+        if 'channel' in book:
+            assert links
+            assert all(a['href'].startswith(book['channel']+'/') for a in links)
+        else:
+            assert not links and not soup.select('.lib-channel-callout')
+            assert any(a.get('href') == book['reference'] and 'Открыть на WEBTOON' in a.get_text()
+                       for a in soup.select('.lib-detail-actions a'))
         image=requests.get(base+book['cover'],timeout=30)
         assert image.status_code==200 and image.headers['Content-Type'].startswith('image/')
         return len(links),soup.title.get_text()
     with ThreadPoolExecutor(max_workers=4) as pool:
-        for count,title in pool.map(title_check,titles):total+=count;headings.add(title)
-    assert len(headings)==8
+        for count,title in pool.map(title_check,books):total+=count;headings.add(title)
+    assert len(headings)==len(books)
     root=requests.get(base+'/',timeout=30)
     soup=BeautifulSoup(root.text,'html.parser')
     assert 'noindex' in soup.select_one('meta[name=robots]')['content']
@@ -50,12 +58,14 @@ def check(base):
     assert 'Disallow: /api/' in robots.text and 'Sitemap: https://manhwa-frame.vercel.app/sitemap.xml' in robots.text
     sitemap=requests.get(base+'/sitemap.xml',timeout=30)
     xml=BeautifulSoup(sitemap.text,'xml')
-    assert len(xml.find_all('loc'))==10
-    for path in ['/catalog/og/library','/catalog/og/ubiytsa-peter']:
+    expected={'https://manhwa-frame.vercel.app/catalog','https://manhwa-frame.vercel.app/catalog/guide'}
+    expected.update('https://manhwa-frame.vercel.app/catalog/'+b['slug'] for b in books)
+    assert {url.get_text() for url in xml.find_all('loc')}==expected
+    for path in ['/catalog/og/library','/catalog/og/ubiytsa-peter','/catalog/og/ballada-o-voine']:
         r=requests.get(base+path,timeout=60)
         assert r.status_code==200 and r.headers['Content-Type'].startswith('image/png')
     assert requests.get(base+'/catalog/nonexistent-book',timeout=30).status_code==404
-    print('Verified: 8 titles,',total,'public chapter links, 10 sitemap URLs; private APIs remain protected')
+    print(f'Verified: {len(books)} titles, {total} public chapter links, {len(expected)} sitemap URLs; private APIs remain protected')
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--base',required=True);args=parser.parse_args();check(args.base.rstrip('/'))

@@ -126,9 +126,9 @@ class Telegram:
         except requests.RequestException:
             pass
 
-    def call(self, method, payload):
+    def call(self, method, payload, *, timeout=(20, 90)):
         try:
-            response = requests.post(self.base + '/' + method, json=payload, timeout=(20, 90))
+            response = requests.post(self.base + '/' + method, json=payload, timeout=timeout)
             data = response.json()
         except (requests.RequestException, ValueError):
             raise DeliveryUnknown('Telegram response unavailable; check before retrying') from None

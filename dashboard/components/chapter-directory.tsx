@@ -1,8 +1,19 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { Search, ArrowUpRight, Bookmark, Check } from "lucide-react";
+import { Search, ArrowUpRight, Bookmark, Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { chaptersLabel } from "@/lib/wording";
 import type { Chapter } from "@/lib/library-types";
+import { readingChanged, readingKey, saveReadingPosition } from "@/lib/reading-position";
+import type { ReactNode } from "react";
+
+export function ReadingLink({ slug, chapter, className, children }: {
+  slug: string; chapter: Chapter; className: string; children: ReactNode;
+}) {
+  const url = chapter.urls[0];
+  return <a href={url} target="_blank" rel="noopener noreferrer" className={className}
+    onClick={() => saveReadingPosition(slug, chapter.number, url)}>{children}</a>;
+}
+
 export default function ChapterDirectory({
   slug,
   chapters,
@@ -15,21 +26,24 @@ export default function ChapterDirectory({
       null,
     );
   useEffect(() => {
-    try {
-      const x = JSON.parse(localStorage.getItem("frame-reading-v1") || "{}")[
-        slug
-      ];
-      if (
-        x &&
-        chapters.some((c) => c.number === x.number && c.urls.includes(x.url))
-      )
-        setResume(x);
-    } catch {}
+    const restore = () => {
+      try {
+        const x = JSON.parse(localStorage.getItem(readingKey) || "{}")[slug];
+        setResume(x && chapters.some((c) => c.number === x.number && c.urls.includes(x.url)) ? x : null);
+      } catch {}
+    };
+    restore();
+    window.addEventListener(readingChanged, restore);
+    window.addEventListener("storage", restore);
     const hash = window.location.hash.slice(1);
     if (hash.startsWith("chapters-")) {
       const el = document.getElementById(hash);
       if (el instanceof HTMLDetailsElement) el.open = true;
     }
+    return () => {
+      window.removeEventListener(readingChanged, restore);
+      window.removeEventListener("storage", restore);
+    };
   }, [slug, chapters]);
   const groups = useMemo(
     () =>
@@ -47,14 +61,11 @@ export default function ChapterDirectory({
   function remember(c: Chapter, url: string) {
     const value = { number: c.number, url };
     setResume(value);
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem("frame-reading-v1") || "{}",
-      );
-      saved[slug] = value;
-      localStorage.setItem("frame-reading-v1", JSON.stringify(saved));
-    } catch {}
+    saveReadingPosition(slug, c.number, url);
   }
+  const active = resume ? chapters.findIndex((chapter) => chapter.urls.includes(resume.url)) : -1;
+  const previous = active > 0 ? chapters[active - 1] : undefined;
+  const next = active >= 0 ? chapters[active + 1] : undefined;
   return (
     <section id="chapters" className="lib-directory">
       <div className="lib-section-heading">
@@ -77,6 +88,7 @@ export default function ChapterDirectory({
         </label>
       </div>
       {resume && (
+        <>
         <a
           className="lib-resume"
           href={resume.url}
@@ -90,6 +102,19 @@ export default function ChapterDirectory({
           </span>
           <ArrowUpRight size={18} />
         </a>
+        {(previous || next) && (
+          <nav className="lib-neighbor-chapters" aria-label="Соседние главы">
+            {previous && <a href={previous.urls[0]} target="_blank" rel="noopener noreferrer"
+              onClick={() => remember(previous, previous.urls[0])}>
+              <ChevronLeft size={16} /> Назад · {previous.number}
+            </a>}
+            {next && <a href={next.urls[0]} target="_blank" rel="noopener noreferrer"
+              onClick={() => remember(next, next.urls[0])}>
+              Дальше · {next.number} <ChevronRight size={16} />
+            </a>}
+          </nav>
+        )}
+        </>
       )}
       <p className="lib-directory-note">
         Нажми на главу, чтобы открыть её пост в Telegram. Отметка последней
@@ -113,7 +138,7 @@ export default function ChapterDirectory({
               <div
                 className={
                   "lib-chapter " +
-                  (resume?.number === c.number ? "was-opened" : "")
+                  (resume && c.urls.includes(resume.url) ? "was-opened" : "")
                 }
                 key={c.volume + ":" + c.number}
               >
@@ -124,7 +149,7 @@ export default function ChapterDirectory({
                   onClick={() => remember(c, c.urls[0])}
                 >
                   <span>Глава {c.number}</span>
-                  {resume?.number === c.number ? (
+                  {resume && c.urls.includes(resume.url) ? (
                     <Check size={14} />
                   ) : (
                     <ArrowUpRight size={13} />
