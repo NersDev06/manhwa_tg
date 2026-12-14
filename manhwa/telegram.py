@@ -160,12 +160,18 @@ class Telegram:
                 data = response.json()
             except (requests.RequestException, ValueError):
                 raise DeliveryUnknown('Preview delivery requires checking') from None
+        if not isinstance(data, dict):
+            raise DeliveryUnknown('Preview delivery requires checking')
         if not data.get('ok'):
             code = data.get('error_code', response.status_code)
             if code >= 500:
                 raise DeliveryUnknown('Preview delivery requires checking')
             raise DeliveryRejected(code, data.get('parameters', {}).get('retry_after', 0))
-        return data['result']
+        result = data.get('result')
+        message_id = result.get('message_id') if isinstance(result, dict) else None
+        if type(message_id) is not int or message_id <= 0:
+            raise DeliveryUnknown('Incomplete Telegram preview receipt')
+        return result
 
     def set_photo(self, channel, path):
         with path.open('rb') as stream:

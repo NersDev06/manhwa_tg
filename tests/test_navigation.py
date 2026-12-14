@@ -22,7 +22,7 @@ def test_rich_navigation_links_confirmed_first_last_and_ranges():
     assert first.endswith('/101')
     assert '103 глав' in text and 'глава 103' in text
     assert '1–50' in text and '51–100' in text and '101–103' in text
-    assert 'https://manhwa-frame.vercel.app/catalog/ubiytsa-peter' in text
+    assert 'https://www.manhwareader.app/catalog/ubiytsa-peter' in text
     assert 'глава 104' not in text
     assert len(text)<4096
 

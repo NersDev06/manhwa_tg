@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { authorized } from "@/lib/auth";
 import { db } from "@/lib/db";
+import titles from "@/data/titles.json";
+import recommendations from "@/data/recommendations.json";
+
+const originalTitles = new Map(titles.map((book) => [book.subscription, book]));
+const expandedTitles = new Map(recommendations.map((book) => [book.slug, book]));
 export const dynamic = "force-dynamic";
 export async function GET() {
   if (!(await authorized()))
@@ -33,6 +38,7 @@ export async function GET() {
               metadata: 1,
               title: 1,
               main_title_override: 1,
+              catalog_slug: 1,
               channel: 1,
               enabled: 1,
               checked: 1,
@@ -194,12 +200,15 @@ export async function GET() {
           const before = previous.get(String(s._id));
           const current = s.telegram_stats?.subscribers;
           const w = weekByChannel.get(String(s._id));
+          const book = originalTitles.get(String(s._id)) || expandedTitles.get(s.catalog_slug);
           return ({
           id: String(s._id),
           title:
             s.main_title_override ||
             s.metadata?.main_title_ru ||
-            s.title?.split(" / ")[0],
+            s.title?.split(" / ")[0] || "Канал Telegram",
+          cover: book?.cover ?? null,
+          publicUrl: book && "channel" in book ? book.channel : book?.announcementChannel ?? null,
           enabled: s.enabled,
           checked: s.checked,
           error: s.error,

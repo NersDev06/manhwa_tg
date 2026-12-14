@@ -7,6 +7,7 @@ import {
   Database,
   Moon,
   Activity,
+  BarChart3,
   ArrowDown,
   ArrowUpRight,
   BookOpen,
@@ -26,10 +27,20 @@ import {
   Users,
   WifiOff,
 } from "lucide-react";
-import { getChannelIcon } from "@/lib/channel-icons";
+const navigation = {
+  overview: { label: "Обзор", short: "Обзор", icon: LayoutDashboard },
+  queue: { label: "Очередь глав", short: "Очередь", icon: Layers3 },
+  channels: { label: "Каналы", short: "Каналы", icon: BookOpen },
+  stats: { label: "Статистика", short: "Статистика", icon: BarChart3 },
+  issues: { label: "События", short: "События", icon: Activity },
+  sources: { label: "Источники", short: "Источники", icon: Database },
+};
+type Tab = keyof typeof navigation;
 type Channel = {
   id: string;
   title: string;
+  cover: string | null;
+  publicUrl: string | null;
   enabled: boolean;
   checked: string;
   error: string | null;
@@ -140,7 +151,7 @@ const statuses: Record<string, string> = {
   processing: "Подготовка",
   sending: "Отправка",
 };
-export default function Control({ initialAuth }: { initialAuth: boolean }) {
+export default function Control({ initialAuth, initialTab }: { initialAuth: boolean; initialTab?: string }) {
   const [theme, setTheme] = useState("dark");
   useEffect(() => {
     const saved = localStorage.getItem("frame-theme");
@@ -159,8 +170,9 @@ export default function Control({ initialAuth }: { initialAuth: boolean }) {
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const [data, setData] = useState<State | null>(null),
-    [tab, setTab] = useState("overview"),
+    [tab, setTab] = useState<Tab>(initialTab && Object.hasOwn(navigation, initialTab) ? initialTab as Tab : "overview"),
     [filter, setFilter] = useState(""),
+    [channelFilter, setChannelFilter] = useState("all"),
     [channel, setChannel] = useState(""),
     [status, setStatus] = useState("pending"),
     [offset, setOffset] = useState(0),
@@ -204,6 +216,10 @@ export default function Control({ initialAuth }: { initialAuth: boolean }) {
   }, []);
   useEffect(() => {
     window.scrollTo({ top: 0 });
+    const url = new URL(window.location.href);
+    if (tab === "overview") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", tab);
+    window.history.replaceState(window.history.state, "", url);
   }, [tab]);
   useEffect(() => {
     if (!authed) return;
@@ -256,6 +272,15 @@ export default function Control({ initialAuth }: { initialAuth: boolean }) {
   const sent = count("sent"),
     pending = count("pending"),
     attention = count("failed") + count("uncertain");
+  const searchTerm = filter.trim().toLowerCase();
+  const visibleChannels = data?.channels.filter((c) => {
+    const matches = `${c.title} ${c.stats?.username ?? ""}`.toLowerCase().includes(searchTerm);
+    if (!matches) return false;
+    if (channelFilter === "attention") return Boolean(c.error || c.counts.failed || c.counts.uncertain);
+    if (channelFilter === "enabled") return c.enabled;
+    if (channelFilter === "paused") return !c.enabled;
+    return true;
+  }) ?? [];
   const title = (id: string) =>
     data?.channels.find((c) => c.id === id)?.title || id;
   const goQueue = (id = "", state = "pending") => {
@@ -264,6 +289,11 @@ export default function Control({ initialAuth }: { initialAuth: boolean }) {
     setOffset(0);
     setTab("queue");
   };
+  async function logout() {
+    await fetch("/api/session", { method: "DELETE" });
+    setAuthed(false);
+    setData(null);
+  }
   if (!authed)
     return (
       <main className="login">
@@ -279,7 +309,7 @@ export default function Control({ initialAuth }: { initialAuth: boolean }) {
         </div>
         <form onSubmit={login} className="login-form">
           <div className="brand">
-            <Layers3 size={25} /> FRAME <small>MANHWA NETWORK</small>
+            <img src="/icon.svg" width={28} height={28} alt="" /> FRAME <small>MANHWA NETWORK</small>
           </div>
           <p className="eyebrow">ЛИЧНЫЙ КАБИНЕТ</p>
           <h1>
@@ -318,37 +348,34 @@ export default function Control({ initialAuth }: { initialAuth: boolean }) {
     <div className="shell">
       <aside className="sidebar">
         <div className="brand">
-          <Layers3 size={28} />
+          <img src="/icon.svg" width={34} height={34} alt="" />
           <span>
             FRAME<small>MANHWA CONTROL</small>
           </span>
         </div>
         <div className="workspace">
-          <span className="workspace-icon">M</span>
+          <span className="workspace-icon"><Radio size={17} aria-hidden="true" /></span>
           <span>
             Моя сеть
             <small>{data?.channels.length || "—"} каналов Telegram</small>
           </span>
-          <Radio size={16} />
         </div>
         <p className="nav-label">РАБОЧЕЕ ПРОСТРАНСТВО</p>
-        <nav>
-          {[
-            ["overview", "Обзор", LayoutDashboard],
-            ["queue", "Очередь глав", Layers3],
-            ["channels", "Каналы", BookOpen],
-            ["issues", "События", Activity],
-            ["sources", "Источники", Database],
-          ].map(([id, label, Icon]) => {
-            const I = Icon as typeof Activity;
+        <nav aria-label="Разделы панели">
+          {(Object.keys(navigation) as Tab[]).map((id) => {
+            const { label, short, icon: Icon } = navigation[id];
             return (
               <button
-                key={String(id)}
+                key={id}
                 className={tab === id ? "active" : ""}
-                onClick={() => setTab(String(id))}
+                aria-label={label}
+                aria-current={tab === id ? "page" : undefined}
+                title={label}
+                onClick={() => setTab(id)}
               >
-                <I size={18} />
-                {String(label)}
+                <Icon size={18} />
+                <span className="nav-full">{label}</span>
+                <span className="nav-short">{short}</span>
                 {id === "issues" && attention > 0 && <b>{attention}</b>}
               </button>
             );
@@ -381,11 +408,7 @@ export default function Control({ initialAuth }: { initialAuth: boolean }) {
           </div>
           <button
             className="logout"
-            onClick={async () => {
-              await fetch("/api/session", { method: "DELETE" });
-              setAuthed(false);
-              setData(null);
-            }}
+            onClick={() => void logout()}
           >
             <LogOut size={16} /> Выйти
           </button>
@@ -395,17 +418,7 @@ export default function Control({ initialAuth }: { initialAuth: boolean }) {
         <header>
           <div className="breadcrumb">
             Моя сеть <span>/</span>{" "}
-            {
-              (
-                {
-                  overview: "Обзор",
-                  queue: "Очередь глав",
-                  channels: "Каналы",
-                  issues: "События",
-                  sources: "Источники",
-                } as Record<string, string>
-              )[tab]
-            }
+            {navigation[tab].label}
           </div>
           <div className="header-right">
             <span className="live">
@@ -422,7 +435,9 @@ export default function Control({ initialAuth }: { initialAuth: boolean }) {
             >
               {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
             </button>
-            <span className="avatar">N</span>
+            <button className="theme-toggle mobile-logout" aria-label="Выйти из панели" onClick={() => void logout()}>
+              <LogOut size={17} />
+            </button>
           </div>
         </header>
         <main className="main">
@@ -436,7 +451,9 @@ export default function Control({ initialAuth }: { initialAuth: boolean }) {
                     ? "Очередь публикаций"
                     : tab === "channels"
                       ? "Твоя сеть каналов"
-                      : tab === "sources"
+                      : tab === "stats"
+                        ? "Статистика"
+                        : tab === "sources"
                         ? "Резервные источники"
                         : "Журнал работы"}
                 <span className="title-dot">.</span>
@@ -448,7 +465,9 @@ export default function Control({ initialAuth }: { initialAuth: boolean }) {
                     ? "Порядок глав, повторные попытки и результаты отправки."
                     : tab === "channels"
                       ? "Живые показатели и состояние публикаций каждого тайтла."
-                      : tab === "sources"
+                      : tab === "stats"
+                        ? "Подписки, главы и объём опубликованных PDF."
+                        : tab === "sources"
                         ? "Доступность каталогов и автоматическая смена источника."
                         : "История публикаций, настройки и главы, требующие проверки."}
               </p>
@@ -729,10 +748,15 @@ export default function Control({ initialAuth }: { initialAuth: boolean }) {
                   </button>
                 </section>
               )}
-              {tab === "channels" && (
-                <details className="panel audience-week">
-                  <summary>Сводка за 7 дней</summary>
-                  <p>Изменение общего числа подписок, опубликованные главы и объём отправленных PDF. Трафик скачивания сюда не входит.</p>
+              {tab === "stats" && (
+                <section className="panel audience-week">
+                  <div className="panel-heading"><h2>Статистика за 7 дней</h2></div>
+                  <div className="audience-totals">
+                    <div><span>Опубликовано глав</span><strong>{number(data.channels.reduce((total, channel) => total + (channel.week?.chapters ?? 0), 0))}</strong></div>
+                    <div><span>Подписки на каналы</span><strong>{data.channels.some((channel) => channel.stats) ? number(data.channels.reduce((total, channel) => total + (channel.stats?.subscribers ?? 0), 0)) : "—"}</strong></div>
+                    <div><span>Каналы с недельным замером</span><strong>{number(data.channels.filter((channel) => channel.week?.delta != null).length)} / {number(data.channels.length)}</strong></div>
+                  </div>
+                  <p>Подписки суммируются по каналам. Один читатель может быть подписан на несколько каналов.</p>
                   <div className="table-scroll">
                     <table>
                       <thead><tr><th>Канал</th><th>Изменение подписок</th><th>Главы</th><th>PDF</th></tr></thead>
@@ -750,17 +774,18 @@ export default function Control({ initialAuth }: { initialAuth: boolean }) {
                       </tbody>
                     </table>
                   </div>
-                </details>
+                </section>
               )}
               {(tab === "overview" || tab === "channels") && (
                 <section className="panel channel-panel">
-                  <div className="panel-heading">
+                  <div className="panel-heading channel-panel-heading">
                     <h2>
                       Каналы{" "}
                       <span className="count-badge">
                         {data.channels.length}
                       </span>
                     </h2>
+                    <div className="channel-filters">
                     <label className="search">
                       <Search size={16} />
                       <input
@@ -770,9 +795,16 @@ export default function Control({ initialAuth }: { initialAuth: boolean }) {
                         onChange={(e) => setFilter(e.target.value)}
                       />
                     </label>
+                    <select aria-label="Состояние канала" value={channelFilter} onChange={(e) => setChannelFilter(e.target.value)}>
+                      <option value="all">Все каналы</option>
+                      <option value="enabled">Активные</option>
+                      <option value="paused">На паузе</option>
+                      <option value="attention">Нужна проверка</option>
+                    </select>
+                    </div>
                   </div>
                   <div className="table-scroll">
-                    <table>
+                    <table className="channel-table">
                       <thead>
                         <tr>
                           <th>ТАЙТЛ / КАНАЛ</th>
@@ -784,13 +816,7 @@ export default function Control({ initialAuth }: { initialAuth: boolean }) {
                         </tr>
                       </thead>
                       <tbody>
-                        {data.channels
-                          .filter((c) =>
-                            c.title
-                              .toLowerCase()
-                              .includes(filter.toLowerCase()),
-                          )
-                          .map((c, i) => {
+                        {visibleChannels.map((c) => {
                             const problem =
                               (c.counts.failed || 0) +
                               (c.counts.uncertain || 0);
@@ -800,22 +826,21 @@ export default function Control({ initialAuth }: { initialAuth: boolean }) {
                             );
                             return (
                               <tr key={c.id}>
-                                <td>
+                                <td className="channel-identification">
                                   <div className="channel-name">
-                                    <span className={"tile tile-" + i} title={getChannelIcon(c.title)}>
-                                      {getChannelIcon(c.title)}
-                                    </span>
+                                    {c.cover ? <img className="channel-cover" src={c.cover} width={36} height={48} alt="" loading="lazy" />
+                                      : <span className="channel-cover channel-cover-fallback"><BookOpen size={18} aria-hidden="true" /></span>}
                                     <div>
                                       <strong>{c.title}</strong>
                                       <small>
-                                        {c.stats?.username
-                                          ? "@" + c.stats.username
+                                        {c.publicUrl
+                                          ? <a href={c.publicUrl} target="_blank" rel="noopener noreferrer">@{c.publicUrl.split("/").at(-1)} <ArrowUpRight size={11} /></a>
                                           : c.source}
                                       </small>
                                     </div>
                                   </div>
                                 </td>
-                                <td>
+                                <td data-label="Главы">
                                   <strong>
                                     {c.counts.sent || 0}{" "}
                                     <span className="muted">/ {total}</span>
@@ -828,7 +853,7 @@ export default function Control({ initialAuth }: { initialAuth: boolean }) {
                                     />
                                   </div>
                                 </td>
-                                <td>
+                                <td data-label="Подписки">
                                   {c.stats ? number(c.stats.subscribers) : "—"}
                                   <small className="muted">
                                     {c.stats
@@ -836,7 +861,7 @@ export default function Control({ initialAuth }: { initialAuth: boolean }) {
                                       : "нет данных"}
                                   </small>
                                 </td>
-                                <td>
+                                <td data-label="Комментарии">
                                   <span
                                     className={
                                       "discussion " +
@@ -854,7 +879,7 @@ export default function Control({ initialAuth }: { initialAuth: boolean }) {
                                       : "Нужна группа обсуждения"}
                                   </small>
                                 </td>
-                                <td>
+                                <td data-label="Состояние">
                                   <span
                                     className={
                                       "state-badge " +
@@ -868,7 +893,7 @@ export default function Control({ initialAuth }: { initialAuth: boolean }) {
                                     {problem
                                       ? `${problem} на проверке`
                                       : c.enabled
-                                        ? "В очереди"
+                                        ? (c.counts.pending || c.counts.processing || c.counts.sending ? "Есть задачи" : "Активен")
                                         : "На паузе"}
                                   </span>
                                   <small className="muted">
@@ -878,7 +903,7 @@ export default function Control({ initialAuth }: { initialAuth: boolean }) {
                                     {c.error ? " · ошибка проверки" : ""}
                                   </small>
                                 </td>
-                                <td>
+                                <td className="channel-actions">
                                   <button
                                     className="icon-button"
                                     disabled={actionBusy}
@@ -905,6 +930,7 @@ export default function Control({ initialAuth }: { initialAuth: boolean }) {
                               </tr>
                             );
                           })}
+                        {visibleChannels.length === 0 && <tr><td colSpan={6}>Каналы не найдены</td></tr>}
                       </tbody>
                     </table>
                   </div>

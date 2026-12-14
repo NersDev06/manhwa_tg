@@ -29,7 +29,7 @@ def public_metadata(meta, subscription):
     rows = json.loads((Path(__file__).resolve().parents[1] / 'config/editorial.json').read_text())
     entry = next((row for row in rows if row['subscription'] == subscription), None)
     if entry:
-        result.update(catalog_url='https://manhwa-frame.vercel.app/catalog/' + entry['slug'],
+        result.update(catalog_url='https://www.manhwareader.app/catalog/' + entry['slug'],
                       summary=entry['description'], genres=entry['genres'])
         if entry.get('english'):
             result['alt_titles_other'] = list(dict.fromkeys([meta.get('title_en', '')] + meta.get('alt_titles_other', [])))
@@ -69,14 +69,16 @@ def chapter_caption(meta, number, part=''):
     english = meta.get('title_en', '')
     if english and len(lead + english) < 700:
         lead += '\n' + english
-    return escape(lead[:800]) + f'\n\nPDF · на русском\n#манхва #{title_tag} #глава_{chapter_tag}'
+    format_tag = 'манга' if meta.get('format') == 'manga' else 'манхва'
+    return escape(lead[:800]) + f'\n\nPDF · на русском\n#{format_tag} #{title_tag} #глава_{chapter_tag}'
 
 
 def navigator(meta, first_url=None, chapters=None, channel_url=None):
     title = escape(meta['main_title_ru'])
     aliases = list(dict.fromkeys(meta.get('alt_titles_ru', [])[:2] + [meta.get('title_en', '')]))
     aliases = [n for n in aliases if n and n.casefold() != meta['main_title_ru'].casefold()]
-    lines = ['<b>' + title + '</b>', 'Манхва на русском · PDF']
+    format_label = 'Манга' if meta.get('format') == 'manga' else 'Манхва'
+    lines = ['<b>' + title + '</b>', format_label + ' на русском · PDF']
     if meta.get('summary'):
         lines += ['', escape(meta['summary'])]
     if aliases:

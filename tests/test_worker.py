@@ -48,12 +48,66 @@ def test_success_persists_receipt(monkeypatch, tmp_path):
     assert saved['sent_parts'][0]['message_id'] == 123
 
 
-def test_unknown_preview_blocks_pdf(monkeypatch, tmp_path):
+def test_unknown_preview_continues_to_pdf(monkeypatch, tmp_path):
     store, job, telegram, worker = setup(monkeypatch, tmp_path)
     telegram.photo.side_effect = DeliveryUnknown('preview timeout')
+    telegram.document.return_value = {'message_id': 123, 'file_id': 'test'}
     worker.process(job)
-    assert store.jobs.find_one()['status'] == 'uncertain'
+    saved = store.jobs.find_one()
+    assert saved['status'] == 'sent'
+    assert saved['preview_attempted'] is True
+    assert 'preview_receipt' not in saved
+    assert saved['sent_parts'] == [{'message_id': 123, 'file_id': 'test'}]
+    telegram.photo.assert_called_once()
+    telegram.document.assert_called_once()
+    telegram.alert.assert_not_called()
+
+
+def test_unconfirmed_preview_is_not_replayed_when_pdf_retries(monkeypatch, tmp_path):
+    store, job, telegram, worker = setup(monkeypatch, tmp_path)
+    telegram.photo.side_effect = DeliveryUnknown('preview timeout')
+    telegram.document.side_effect = [
+        DeliveryRejected(408), {'message_id': 123, 'file_id': 'test'},
+    ]
+    worker.process(job)
+    saved = store.jobs.find_one()
+    assert saved['status'] == 'pending'
+    assert saved['delivery_phase'] == 'pdf'
+    worker.process(saved)
+    telegram.photo.assert_called_once()
+    assert telegram.document.call_count == 2
+    assert store.jobs.find_one()['status'] == 'sent'
+
+
+def test_unknown_pdf_still_blocks_when_preview_was_unconfirmed(monkeypatch, tmp_path):
+    store, job, telegram, worker = setup(monkeypatch, tmp_path)
+    telegram.photo.side_effect = DeliveryUnknown('preview timeout')
+    telegram.document.side_effect = DeliveryUnknown('document timeout')
+    worker.process(job)
+    store.recover()
+    saved = store.jobs.find_one()
+    assert saved['status'] == 'uncertain'
+    assert saved['delivery_phase'] == 'pdf'
+    assert store.claim() is None
+
+
+def test_preview_rate_limit_delays_pdf(monkeypatch, tmp_path):
+    store, job, telegram, worker = setup(monkeypatch, tmp_path)
+    telegram.photo.side_effect = DeliveryRejected(429, retry_after=60)
+    worker.process(job)
+    saved = store.jobs.find_one()
+    assert saved['status'] == 'pending'
+    assert store.db.runtime.find_one({'_id': 'telegram'})['not_before'] == saved['retry_at']
     telegram.document.assert_not_called()
+
+
+def test_missing_preview_image_does_not_block_pdf(monkeypatch, tmp_path):
+    store, job, telegram, worker = setup(monkeypatch, tmp_path)
+    monkeypatch.setattr('manhwa.worker.from_cached_pages', Mock(side_effect=OSError))
+    telegram.document.return_value = {'message_id': 123, 'file_id': 'test'}
+    worker.process(job)
+    telegram.photo.assert_not_called()
+    assert store.jobs.find_one()['status'] == 'sent'
 
 
 def test_preview_is_not_repeated_on_pdf_retry(monkeypatch, tmp_path):

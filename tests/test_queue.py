@@ -63,6 +63,22 @@ def test_recover_never_retries_unknown_send(store):
     assert store.claim() is None
 
 
+@pytest.mark.parametrize('status', ['sending', 'uncertain'])
+def test_recover_resumes_pdf_after_an_interrupted_preview(store, status):
+    store.add('url', '@test', 'archive', '1')
+    store.sync(store.subs.find_one(), 'Test', [chapter(1), chapter(2)])
+    job = store.claim()
+    store.jobs.update_one({'_id': job['_id']}, {'$set': {
+        'status': status, 'delivery_phase': 'preview', 'error': 'Preview unconfirmed',
+    }})
+    store.recover()
+    retried = store.claim()
+    assert retried['_id'] == job['_id']
+    assert retried['preview_attempted'] is True
+    assert retried['delivery_phase'] == 'pdf'
+    assert retried['error'] is None
+
+
 def test_single_worker_lease(store):
     other = Store(store.db)
     assert store.acquire()

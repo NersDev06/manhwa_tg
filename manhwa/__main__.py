@@ -41,6 +41,9 @@ def main():
     add.add_argument('--start', help='Required for archive; inclusive chapter number across volumes')
     commands.add_parser('status'); commands.add_parser('worker')
     commands.add_parser('init-db')
+    commands.add_parser('refresh-recommendation-layout')
+    enroll = commands.add_parser('enroll-expansion')
+    enroll.add_argument('slugs', nargs='*')
     setup_cmd = commands.add_parser('setup-channel'); setup_cmd.add_argument('subscription')
     test_preview = commands.add_parser('test-preview'); test_preview.add_argument('chapter_url'); test_preview.add_argument('--channel', default='-1004333325914')
     configure = commands.add_parser('configure')
@@ -90,6 +93,29 @@ def main():
         print('Navigator:', setup_channel(store, source, Telegram(os.environ.get('TELEGRAM_BOT_TOKEN')), sub))
     elif args.command == 'init-db':
         print('MongoDB connected; indexes ready')
+    elif args.command == 'refresh-recommendation-layout':
+        from .promotions import refresh_latest
+        updated, missed = refresh_latest(store, Telegram(os.environ['TELEGRAM_BOT_TOKEN']))
+        print(f'Recommendations confirmed: {updated}; Telegram rejections: {missed}')
+        if missed:
+            raise SystemExit(1)
+    elif args.command == 'enroll-expansion':
+        from . import expansion
+        rows = expansion.channels()
+        if set(args.slugs) - {row['slug'] for row in rows}:
+            raise ValueError('Unknown expansion title')
+        telegram = Telegram(os.environ['TELEGRAM_BOT_TOKEN'])
+        failed = False
+        for row in rows:
+            if args.slugs and row['slug'] not in args.slugs:
+                continue
+            try:
+                print(row['title'], expansion.enroll(store, source, telegram, row), 'chapters', flush=True)
+            except Exception as exc:
+                failed = True
+                logging.error('%s enrollment deferred (%s)', row['title'], type(exc).__name__)
+        if failed:
+            raise SystemExit(1)
     elif args.command == 'configure':
         from pymongo.errors import DuplicateKeyError
         from decimal import Decimal

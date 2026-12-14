@@ -1440,19 +1440,33 @@
     font-size: 28px;
   }
   .lib-related-grid {
-    grid-template-columns: 1fr;
-    gap: 12px;
+    gap: 8px;
   }
   .lib-related-grid > a {
-    padding: 16px;
-    gap: 20px;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 8px;
+    gap: 7px;
   }
   .lib-related-grid img {
-    width: 65px;
-    height: 90px;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 3;
   }
   .lib-related-grid h3 {
-    font-size: 17px;
+    margin: 0 0 5px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  .lib-related-grid small {
+    display: none;
+  }
+  .lib-related-grid span {
+    gap: 3px;
+  }
+  .lib-related-grid span svg {
+    flex-shrink: 0;
+    width: 12px;
   }
   .lib-guide {
     margin-top: 35px;

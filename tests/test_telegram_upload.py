@@ -1,5 +1,7 @@
 import httpx
 import pytest
+from unittest.mock import Mock
+
 from manhwa.telegram import Telegram, DeliveryUnknown, DeliveryRejected
 
 
@@ -24,3 +26,14 @@ def test_upload_timeout_classification(monkeypatch,tmp_path,exception,expected):
     def post(*args,**kwargs):raise exception('timeout')
     monkeypatch.setattr('manhwa.telegram.httpx.post',post)
     with pytest.raises(expected):Telegram('test-token').document('channel',path,'caption','chapter.pdf')
+
+
+@pytest.mark.parametrize('payload', [[], {'ok': True}, {'ok': True, 'result': {'message_id': 0}}])
+def test_preview_requires_a_valid_message_id(monkeypatch, tmp_path, payload):
+    preview = tmp_path / 'preview.jpg'
+    preview.write_bytes(b'photo')
+    response = Mock(status_code=200)
+    response.json.return_value = payload
+    monkeypatch.setattr('manhwa.telegram.requests.post', Mock(return_value=response))
+    with pytest.raises(DeliveryUnknown):
+        Telegram('test-token').photo('channel', preview, 'caption')

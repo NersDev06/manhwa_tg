@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Layers3, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { SITE } from "@/lib/library";
 import "./library.css";
 import "./editorial.css";
@@ -30,7 +30,7 @@ export default function LibraryLayout({
           className="lib-brand"
           aria-label="FRAME — каталог манхвы"
         >
-          <Layers3 size={29} />
+          <img src="/icon.svg" width={34} height={34} alt="" />
           <span>
             FRAME<small>БИБЛИОТЕКА МАНХВЫ</small>
           </span>
@@ -41,6 +41,9 @@ export default function LibraryLayout({
           <Link href="/catalog/guide">
             Как читать <ArrowUpRight size={14} />
           </Link>
+          <Link href="/catalog/support" className="lib-support-link" aria-label="Поддержать автора">
+            Поддержать
+          </Link>
         </nav>
         <span className="lib-header-note">
           <i /> Telegram / WEBTOON
@@ -49,7 +52,7 @@ export default function LibraryLayout({
       <main id="library-main">{children}</main>
       <footer className="lib-footer">
         <Link href="/catalog" className="lib-brand">
-          <Layers3 size={23} />
+          <img src="/icon.svg" width={28} height={28} alt="" />
           <span>
             FRAME<small>КАТАЛОГ МАНХВЫ</small>
           </span>
@@ -57,7 +60,7 @@ export default function LibraryLayout({
         <div>
           <Link href="/catalog">Все произведения</Link>
           <Link href="/catalog/guide">Помощь читателю</Link>
-
+          <Link href="/catalog/support">Поддержать автора</Link>
         </div>
       </footer>
     </div>

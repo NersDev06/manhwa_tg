@@ -58,6 +58,16 @@ class Store:
         self.db.locks.delete_one({'_id': 'worker', 'owner': self.owner})
 
     def recover(self):
+        # The preview is optional. No PDF send could have started in this phase.
+        self.jobs.update_many({
+            'status': {'$in': ['sending', 'uncertain']},
+            'delivery_phase': 'preview',
+            'preview_receipt': None,
+            'sent_parts.0': {'$exists': False},
+        }, {'$set': {
+            'status': 'pending', 'delivery_phase': 'pdf', 'preview_attempted': True,
+            'retry_at': now(), 'error': None,
+        }, '$unset': {'error_type': ''}})
         self.jobs.update_many({'status': 'processing'}, {'$set': {'status': 'pending'}})
         self.jobs.update_many({'status': 'sending'}, {'$set': {'status': 'uncertain',
             'error': 'Worker stopped during Telegram delivery; check channel before resolving'}})

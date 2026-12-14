@@ -9,6 +9,15 @@
 .library .lib-header {
   height: 78px;
 }
+.library .lib-header nav .lib-support-link {
+  align-self: center;
+  padding: 5px 11px;
+  border-radius: 6px;
+  background: #f4e1b4;
+  color: #55331e;
+  font-weight: 650;
+}
+.library .lib-header nav .lib-support-link:hover { background: #ffdc90; }
 .library .lib-brand > svg {
   color: var(--lib-accent);
 }
@@ -99,6 +108,7 @@
 @media (max-width: 640px) {
   .library .lib-header { height: 64px; gap: 8px; }
   .library .lib-header nav { gap: 11px; }
+  .library .lib-header nav .lib-support-link { padding: 4px 6px; }
   .library .lib-header nav svg { display: none; }
   .library .lib-masthead { grid-template-columns: 1fr; margin-top: 14px; }
   .lib-masthead .lib-hero-copy { padding: 25px 20px 0; }
@@ -114,6 +124,19 @@
   .lib-masthead .lib-hero-numbers { margin-top: 18px; gap: 18px; }
   .lib-masthead .lib-hero-numbers strong { font-size: 21px; }
   .library .lib-fresh-section, .library #titles { padding-top: 30px; }
+}
+
+@media (max-width: 420px) {
+  .library .lib-header .lib-brand { gap: 6px; }
+  .library .lib-header .lib-brand > img { width: 28px; height: 28px; }
+  .library .lib-header .lib-brand > span { font-size: 21px; }
+  .library .lib-header .lib-brand small { letter-spacing: 1px; }
+  .library .lib-header nav { gap: 8px; font-size: 10px; }
+}
+
+@media (max-width: 340px) {
+  .library .lib-header { height: auto; padding-block: 10px; flex-wrap: wrap; }
+  .library .lib-header nav { flex-basis: 100%; justify-content: space-between; }
 }
 @media (max-width: 450px) {
   .lib-fresh-grid { grid-template-columns: 1fr; }

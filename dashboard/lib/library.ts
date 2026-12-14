@@ -5,9 +5,15 @@ import definitions from "@/data/titles.json";
 import recommendations from "@/data/recommendations.json";
 import snapshot from "@/data/library-snapshot.json";
 import type { Book, BookSummary, Chapter } from "./library-types";
-export const SITE = "https://manhwa-frame.vercel.app";
+export const SITE = "https://www.manhwareader.app";
 export const CATALOG = SITE + "/catalog";
 export const titles = [...definitions, ...recommendations];
+const recommendationBooks: Book[] = recommendations.map((book) => ({
+  ...book,
+  channel: null,
+  chapters: [],
+  checkedAt: null,
+}));
 export const jsonLd = (data: unknown) =>
   JSON.stringify(data).replace(/</g, "\\u003c");
 export const formatNumber = (n: number) =>
@@ -35,15 +41,15 @@ const getPublishedBooks = unstable_cache(
     try {
       const d = await db();
       const ids = definitions.map((b) => b.subscription);
-      const [subs, jobs] = await Promise.all([
-        d
-          .collection("subscriptions")
-          .find({ _id: { $in: ids } as never }, { projection: { checked: 1 } })
-          .toArray(),
-        d
+      const publicRecommendations = recommendationBooks.filter((book) => book.announcementChannel);
+      const subs = await d.collection("subscriptions").find(
+        { $or: [{ _id: { $in: ids } as never }, { catalog_slug: { $in: publicRecommendations.map((book) => book.slug) } }] },
+        { projection: { checked: 1, catalog_slug: 1 } },
+      ).toArray();
+      const jobs = await d
           .collection("jobs")
           .find(
-            { subscription: { $in: ids }, status: "sent" },
+            { subscription: { $in: [...ids, ...subs.map((sub) => String(sub._id))] }, status: "sent" },
             {
               projection: {
                 _id: 0,
@@ -56,10 +62,9 @@ const getPublishedBooks = unstable_cache(
             },
           )
           .sort({ volume: 1, number: 1 })
-          .toArray(),
-      ]);
-      return definitions.map(({ subscription, ...definition }) => {
-        const chapters: Chapter[] = jobs
+          .toArray();
+      function publishedChapters(subscription: string, channel: string): Chapter[] {
+        return jobs
           .filter((j) => j.subscription === subscription)
           .map((j) => ({
             number: String(j.number),
@@ -73,40 +78,37 @@ const getPublishedBooks = unstable_cache(
               )
               .map(
                 (p: { message_id: number }) =>
-                  definition.channel + "/" + p.message_id,
+                  channel + "/" + p.message_id,
               ),
           }))
           .filter((c) => c.urls.length > 0);
-        const sub = subs.find((s) => String(s._id) === subscription);
-        return {
+      }
+      const publishedBooks = definitions.map(({ subscription, ...definition }) => ({
           ...definition,
-          chapters,
-          checkedAt: sub?.checked?.toISOString() || null,
-        };
-      });
+          chapters: publishedChapters(subscription, definition.channel),
+          checkedAt: subs.find((sub) => String(sub._id) === subscription)?.checked?.toISOString() || null,
+      }));
+      return [...publishedBooks, ...recommendationBooks.map((book) => {
+        const sub = subs.find((entry) => entry.catalog_slug === book.slug);
+        if (!sub || !book.announcementChannel) return book;
+        const chapters = publishedChapters(String(sub._id), book.announcementChannel);
+        return chapters.length ? {
+          ...book, channel: book.announcementChannel, chapters,
+          checkedAt: sub.checked?.toISOString() || null,
+        } : book;
+      })];
     } catch {
       // Only verified public chapter links are in this fallback. Private fields never leave the server.
-      return definitions.map(({ subscription: _, ...definition }) => ({
+      return [...definitions.map(({ subscription: _, ...definition }) => ({
         ...definition,
         ...snapshot.find((b) => b.slug === definition.slug)!,
-      }));
+      })), ...recommendationBooks];
     }
   },
   ["public-library-v1"],
   { revalidate: 300 },
 );
-export async function getBooks(): Promise<Book[]> {
-  const books = await getPublishedBooks();
-  return [
-    ...books,
-    ...recommendations.map((book) => ({
-      ...book,
-      channel: null,
-      chapters: [],
-      checkedAt: null,
-    })),
-  ];
-}
+export const getBooks = getPublishedBooks;
 export async function getBook(slug: string) {
   return (await getBooks()).find((b) => b.slug === slug);
 }

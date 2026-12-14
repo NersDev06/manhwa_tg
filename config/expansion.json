@@ -1,0 +1,141 @@
+[
+  {
+    "slug": "kak-vyzhit-stranstvuyushchemu-rytsaryu",
+    "title": "Как выжить странствующему рыцарю",
+    "channel": "@stranstvuyushchiy_rytsar_frame",
+    "sources": [
+      {"kind": "mangashi", "url": "https://manga-shi.org/manga/how-to-survive-as-a-wandering-knight/"},
+      {"kind": "mangabuff", "url": "https://mangabuff.ru/manga/kak-vyzhit-stranstvuyushchemu-rycaryu"}
+    ]
+  },
+  {
+    "slug": "ballada-o-voine",
+    "title": "Баллада о воине",
+    "channel": "@ballada_o_voine_frame",
+    "sources": [
+      {"kind": "mangashi", "url": "https://manga-shi.org/manga/ballada-o-geroe/"},
+      {"kind": "mangabuff", "url": "https://mangabuff.ru/manga/ballada-o-geroe"}
+    ]
+  },
+  {
+    "slug": "tidal-warning",
+    "title": "Предупреждение о цунами",
+    "channel": "-1004496987686",
+    "sources": [
+      {"kind": "mangashi", "url": "https://manga-shi.org/manga/preduprezhdenie-o-tsunami/"},
+      {"kind": "mangabuff", "url": "https://mangabuff.ru/manga/preduprezhdenie-o-cunami"}
+    ]
+  },
+  {
+    "slug": "plan-pererozhdyonnogo-nayomnika",
+    "title": "План перерождённого наёмника",
+    "channel": "-1005891999797",
+    "sources": [
+      {"kind": "mangashi", "url": "https://manga-shi.org/manga/the-returning-mercenaries-all-have-plans/"},
+      {"kind": "mangabuff", "url": "https://mangabuff.ru/manga/plan-pererozhdennogo-naemnika"},
+      {"kind": "wamanga", "url": "https://wamanga.ru/manhwa/plan-pererozhdennogo-nayomnika"}
+    ]
+  },
+  {
+    "slug": "zvyozdnyy-master-mecha",
+    "title": "Звёздный мастер меча",
+    "channel": "@zvezdnyy_master_mecha_frame",
+    "sources": [
+      {"kind": "mangashi", "url": "https://manga-shi.org/manga/the-stellar-swordmaster/"},
+      {"kind": "wamanga", "url": "https://wamanga.ru/manhwa/zvyozdnyy-master-mecha"}
+    ]
+  },
+  {
+    "slug": "kak-vyzhit-v-akademii",
+    "title": "Как выжить в академии",
+    "channel": "@vyzhit_v_akademii_frame",
+    "sources": [
+      {"kind": "wamanga", "url": "https://wamanga.ru/manhwa/rukovodstvo-po-vyzhivaniyu-v-akademii"},
+      {"kind": "mangashi", "url": "https://manga-shi.org/manga/how-to-survive-at-the-academy/"}
+    ]
+  },
+  {
+    "slug": "skandalistka-vernulas",
+    "title": "Скандалистка вернулась",
+    "channel": "@skandalistka_frame",
+    "sources": [
+      {"kind": "mangashi", "url": "https://manga-shi.org/manga/the-scandal-maker-has-returned/"},
+      {"kind": "mangabuff", "url": "https://mangabuff.ru/manga/glavnaya-skandalistka-vernulas"}
+    ]
+  },
+  {
+    "slug": "bashnya-dlya-chaynikov",
+    "title": "Руководство по покорению башни для чайников",
+    "channel": "@bashnya_chainikov_frame",
+    "sources": [
+      {"kind": "mangashi", "url": "https://manga-shi.org/manga/how-to-conquer-the-tower-of-hanamja/"},
+      {"kind": "mangabuff", "url": "https://mangabuff.ru/manga/rukovodstvo-po-pokoreniyu-bashni-dlya-chainikov"}
+    ]
+  },
+  {
+    "slug": "stal-storonnikom-zlodeev",
+    "title": "Стал сторонником злодеев",
+    "channel": "-1005608456618",
+    "sources": [
+      {"kind": "mangashi", "url": "https://manga-shi.org/manga/became-a-supporter-of-villains/"},
+      {"kind": "wamanga", "url": "https://wamanga.ru/manhwa/stal-storonnikom-zlodeev"},
+      {"kind": "mangabuff", "url": "https://mangabuff.ru/manga/stal-storonnikom-zlodeev"}
+    ]
+  },
+  {
+    "slug": "pastuh-arhimag",
+    "title": "Пастух-архимаг",
+    "channel": "-1005940117607",
+    "sources": [
+      {"kind": "mangashi", "url": "https://manga-shi.org/manga/shepherd-wizard/"},
+      {"kind": "wamanga", "url": "https://wamanga.ru/manhwa/pastuh-arhimag"},
+      {"kind": "mangabuff", "url": "https://mangabuff.ru/manga/pastuh-arhimag"}
+    ]
+  },
+  {
+    "slug": "fogland",
+    "title": "Фогленд",
+    "channel": "-1005733554255",
+    "sources": [
+      {"kind": "mangashi", "url": "https://manga-shi.org/manga/fogland/"},
+      {"kind": "wamanga", "url": "https://wamanga.ru/manhwa/foglend"}
+    ]
+  },
+  {
+    "slug": "rayon-gokuraku",
+    "title": "Район Гокураку",
+    "format": "manga",
+    "channel": "@gokuraku_frame",
+    "sources": [
+      {"kind": "mangabuff", "url": "https://mangabuff.ru/manga/raion-gokuraku"},
+      {"kind": "wamanga", "url": "https://wamanga.ru/manhwa/rayon-gokuraku"}
+    ]
+  },
+  {
+    "slug": "tsenturiya",
+    "title": "Центурия",
+    "format": "manga",
+    "channel": "@centuria_frame",
+    "sources": [
+      {"kind": "mangastreak", "url": "https://mangastreak.com/manga/tsenturiya"},
+      {"kind": "joilmang", "url": "https://joilmang.com/manga/centuriya", "min_chapter": "72", "fallback_only": true}
+    ]
+  },
+  {
+    "slug": "vedmak-iti",
+    "title": "Ведьмак Ити",
+    "format": "manga",
+    "channel": "@vedmak_iti_frame",
+    "sources": [{"kind": "wamanga", "url": "https://wamanga.ru/manga/vedmak-iti"}]
+  },
+  {
+    "slug": "polunochnyy-motiv-serdca",
+    "title": "Полуночный мотив сердца",
+    "format": "manga",
+    "channel": "@midnight_heart_frame",
+    "sources": [
+      {"kind": "wamanga", "url": "https://wamanga.ru/manga/polunochnyy-motiv-serdca"},
+      {"kind": "mangabuff", "url": "https://mangabuff.ru/manga/polunochnyi-motiv-serdca"}
+    ]
+  }
+]

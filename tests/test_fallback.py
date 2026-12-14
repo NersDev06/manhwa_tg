@@ -1,9 +1,10 @@
+from contextlib import nullcontext
 from decimal import Decimal
 from unittest.mock import Mock
 import mongomock
 import pytest
 from manhwa.source import Chapter, SourceError
-from manhwa.fallback import ResilientSource
+from manhwa.fallback import Candidate, ResilientSource
 from manhwa.store import Store
 
 URL='https://manga-shi.org/manga/test/'
@@ -67,3 +68,42 @@ def test_provider_schema_change_does_not_break_backup_chain(monkeypatch):
     with pytest.raises(SourceError, match='Malformed provider'):
         source._catalogue(URL, CONFIG[0]['sources'][2])
     assert source.cooldowns
+
+
+def test_wamanga_uses_lazy_reader_image_instead_of_placeholder(monkeypatch):
+    source = ResilientSource(interval=0, config=CONFIG)
+    fallback = CONFIG[0]['sources'][1]
+    candidate = Candidate('wamanga', fallback['url'] + '/glava-1', URL, '1', fallback)
+    response = Mock(content=b'<img class="reader-page" data-source="/app/uploads/page.webp" src="/placeholder.webp">')
+    monkeypatch.setattr(source, 'get', Mock(return_value=nullcontext(response)))
+    assert source.provider_pages(candidate) == ['https://wamanga.ru/app/uploads/page.webp']
+
+
+def test_joilmang_can_repair_a_known_chapter_without_changing_discovery(monkeypatch):
+    primary = 'https://mangastreak.com/manga/tsenturiya'
+    backup = 'https://joilmang.com/manga/centuriya'
+    canonical = primary + '/'
+    reader = backup + '/1/72'
+    page = 'https://jm-img.lexa86218.workers.dev/p/9298/0.avif'
+    source = ResilientSource(config=[{'url': canonical, 'canonical_volume': 1, 'sources': [
+        {'kind': 'mangastreak', 'url': primary},
+        {'kind': 'joilmang', 'url': backup, 'min_chapter': '72', 'fallback_only': True},
+    ]}])
+    html = {
+        primary: f'<h1>Центурия</h1><a href="{primary}/read/1/72">Глава 72</a>',
+        primary + '/read/1/72': ('<title>Центурия — Том 1 Глава 72 | MangaStreak</title>'
+                                 f'<link rel="canonical" href="{primary}">'),
+        backup: '<h1>Центурия</h1>' + ''.join(
+            f'<a href="/manga/centuriya/1/{n}">Глава {n}</a>' for n in (71, 72, 73)),
+        reader: (f'<link rel="canonical" href="{reader}">'
+                 '<div data-chapter="1-72"><picture data-reader-page>'
+                 f'<img alt="Центурия — Том 1 · Глава 72, страница 1" src="{page}">'
+                 '</picture></div>'),
+    }
+    monkeypatch.setattr(source, 'get', lambda url: nullcontext(Mock(content=html[url])))
+    title, chapters = source.chapters(canonical)
+    assert title == 'Центурия'
+    assert [chapter.number for chapter in chapters] == ['72']
+    assert source.pages(chapters[0].url) == [page]
+    with pytest.raises(SourceError, match='missing from all'):
+        source.candidates(canonical + 'tom-1/glava-71/')

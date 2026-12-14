@@ -5,6 +5,58 @@ from datetime import timedelta
 from .store import now
 from .telegram import DeliveryRejected
 
+
+SHORT_TITLES = {
+    'Рыцарь, проживающий один и тот же день': 'Рыцарь дня',
+    'Регрессор падшего дома': 'Регрессор',
+    'Одиночное фермерство в башне': 'Фермерство',
+    'Выживание в игре в роли варвара': 'Варвар',
+    'Убийца Петер': 'Петер',
+    'Слёзы на увядшем цветке': 'Слёзы',
+    'Как выжить странствующему рыцарю': 'Странник',
+    'Баллада о воине': 'Баллада',
+    'Звёздный мастер меча': 'Звёздный меч',
+    'Как выжить в академии': 'Академия',
+    'Величайший застройщик': 'Застройщик',
+}
+
+
+def recommendation_buttons(store, subscription):
+    buttons = []
+    for channel in store.subs.find({'enabled': True, 'public_url': {'$regex': '^https://t.me/'},
+                                    '_id': {'$ne': subscription}}):
+        title = (channel.get('main_title_override') or channel.get('metadata', {}).get('main_title_ru')
+                 or channel.get('title') or 'Манхва')
+        label = SHORT_TITLES.get(title, title)
+        buttons.append({'text': label if len(label) <= 12 else label[:11].rstrip() + '…',
+                        'url': channel['public_url']})
+    return [buttons[i:i + 3] for i in range(0, len(buttons), 3)]
+
+
+def refresh_latest(store, telegram):
+    updated = missed = 0
+    for sub in store.subs.find({'enabled': True}, {'_id': 1}):
+        item = store.db.outbox.find_one({'subscription': sub['_id'], 'kind': 'promotion',
+                                        'status': 'sent', 'message_id': {'$exists': True}},
+                                       sort=[('sent_at', -1)])
+        if not item:
+            continue
+        buttons = recommendation_buttons(store, sub['_id'])
+        if not buttons:
+            continue
+        try:
+            telegram.call('editMessageReplyMarkup', {
+                'chat_id': item['channel'], 'message_id': item['message_id'],
+                'reply_markup': {'inline_keyboard': buttons},
+            })
+            updated += 1
+        except DeliveryRejected as exc:
+            if exc.code == 429:
+                raise
+            missed += 1
+    return updated, missed
+
+
 def prepare(store):
     for sub in store.subs.find({'enabled': True, 'initialized': True}):
         count = store.jobs.count_documents({'subscription': sub['_id'], 'status': 'sent'})
@@ -39,10 +91,7 @@ def deliver_one(store, telegram):
         break
     if item is None:
         return
-    buttons = [[{'text': other.get('metadata', {}).get('main_title_ru') or other.get('title', 'Манхва'),
-                 'url': other['public_url']}]
-               for other in store.subs.find({'enabled': True, 'public_url': {'$regex': '^https://t.me/'}})
-               if other['_id'] != item['subscription']]
+    buttons = recommendation_buttons(store, item['subscription'])
     if not buttons:
         return
     through = max(item['through'], store.jobs.count_documents({'subscription': sub['_id'], 'status': 'sent'}))

@@ -35,16 +35,18 @@ export async function generateMetadata({
     b.english,
     ...b.aliases.slice(0, 2),
     ...b.genres,
-    "манхва",
+    b.format === "manga" ? "манга" : "манхва",
     "читать онлайн",
-    ...(b.channel ? ["на русском"] : []),
+    ...(b.channel || b.russianReadingUrl ? ["на русском"] : []),
   ];
   
   return {
     title: b.channel ? `${b.title} — главы на русском` : `${b.title} — описание и где читать`,
     description: b.channel
       ? `${b.description} ${b.chapters.length} глав опубликовано. Оглавление и Telegram-канал.`
-      : `${b.description} Место официальной публикации и похожие манхвы.`,
+      : b.russianReadingUrl
+        ? `${b.description} Где читать на русском и английском.`
+        : `${b.description} Место официальной публикации и похожие произведения.`,
     keywords,
     alternates: { canonical: CATALOG + "/" + b.slug },
     openGraph: {
@@ -77,6 +79,8 @@ export default async function BookPage({
   if (!b) notFound();
   const first = b.chapters[0],
     last = b.chapters.at(-1);
+  const manga = b.format === "manga";
+  const publisher = b.officialPublisher ?? "WEBTOON";
   const related = (await getBooks())
     .filter((x) => x.slug !== b.slug)
     .map((x) => ({
@@ -99,7 +103,7 @@ export default async function BookPage({
                 {
                   "@type": "ListItem",
                   position: 1,
-                  name: "Каталог манхвы",
+                  name: "Каталог FRAME",
                   item: CATALOG,
                 },
                 {
@@ -170,15 +174,27 @@ export default async function BookPage({
                 Оглавление <ArrowDown size={16} />
               </a>
             ) : (
-              <a href={b.reference} target="_blank" rel="noopener noreferrer" className="lib-button">
-                Открыть на WEBTOON <ArrowUpRight size={17} />
-              </a>
+              <>
+                {b.russianReadingUrl && (
+                  <a href={b.russianReadingUrl} target="_blank" rel="noopener noreferrer" className="lib-button">
+                    Читать на русском <ArrowUpRight size={17} />
+                  </a>
+                )}
+                <a href={b.reference} target="_blank" rel="noopener noreferrer" className={b.russianReadingUrl ? "lib-outline" : "lib-button"}>
+                  Открыть на {publisher} <ArrowUpRight size={17} />
+                </a>
+                {b.announcementChannel && (
+                  <a href={b.announcementChannel} target="_blank" rel="noopener noreferrer" className="lib-outline">
+                    Анонсы в Telegram <ArrowUpRight size={17} />
+                  </a>
+                )}
+              </>
             )}
           </div>
           <div className="lib-detail-facts">
             <span>
               <BookOpen size={17} />
-              {b.channel ? `${chaptersLabel(b.chapters.length)} в канале` : "Официальное издание на английском"}
+              {b.channel ? `${chaptersLabel(b.chapters.length)} в канале` : b.russianReadingUrl ? "Перевод на русском" : "Официальное издание на английском"}
             </span>
             <span>
               <Clock3 size={17} />
@@ -201,7 +217,7 @@ export default async function BookPage({
       <section className="lib-about">
         <div>
           <span className="lib-kicker">ОПИСАНИЕ</span>
-          <h2>О манхве</h2>
+          <h2>{manga ? "О манге" : "О манхве"}</h2>
         </div>
         <div>
           <p>{b.about}</p>
@@ -210,11 +226,13 @@ export default async function BookPage({
               В оглавлении ниже собраны опубликованные главы на русском. Если
               глава разделена на несколько файлов, рядом указаны все части.
             </p>
+          ) : b.russianReadingUrl ? (
+            <p>Русский перевод можно читать по первой ссылке. Английское издание доступно на {publisher}.</p>
           ) : (
-            <p>Это редакционная рекомендация. Список доступных выпусков находится на WEBTOON.</p>
+            <p>Список доступных выпусков находится на {publisher}.</p>
           )}
           <details className="lib-aliases">
-            <summary>Другие названия этой манхвы</summary>
+            <summary>{manga ? "Другие названия этой манги" : "Другие названия этой манхвы"}</summary>
             <p>{Array.from(new Set([b.english, ...b.aliases])).join(" · ")}</p>
           </details>
           {b.channel && <a
@@ -263,15 +281,15 @@ export default async function BookPage({
               <img
                 src={x.cover}
                 alt={"Обложка «" + x.title + "»"}
-                width={100}
-                height={140}
+                width={x.coverWidth}
+                height={x.coverHeight}
                 loading="lazy"
               />
               <div>
                 <small>{x.genres.slice(0, 2).join(" / ")}</small>
                 <h3>{x.title}</h3>
                 <span>
-                  {x.channel ? chaptersLabel(x.chapters.length) : "Официальное чтение"} <ArrowUpRight size={15} />
+                  {x.channel ? chaptersLabel(x.chapters.length) : "Где читать"} <ArrowUpRight size={15} />
                 </span>
               </div>
             </Link>

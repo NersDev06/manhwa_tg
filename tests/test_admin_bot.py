@@ -4,7 +4,7 @@ from unittest.mock import Mock
 import mongomock
 import pytest
 
-from manhwa.admin_bot import owner_command, reply, verified_owner
+from manhwa.admin_bot import owner_callback, owner_command, panel_buttons, reply, run, verified_owner
 from manhwa.store import Store
 
 
@@ -48,3 +48,36 @@ def test_owner_controls_reuse_existing_pause_without_touching_jobs():
     reply(store, "/resume")
     assert store.db.runtime.find_one({"_id": "publisher_control"})["paused"] is False
     assert store.jobs.count_documents({"status": "pending"}) == 1
+
+
+def test_panel_navigation_requires_owner_and_a_bot_message():
+    query = {"id": "query", "data": "frame:/stats", "from": {"id": 42},
+             "message": {"chat": {"type": "private", "id": 42}, "from": {"id": 7}, "message_id": 123}}
+    update = {"callback_query": query}
+    assert owner_callback(update, 42, 7) == ("/stats", 123, "query")
+    assert owner_callback(update, 43, 7) is None
+    assert owner_callback(update, 42, 8) is None
+    query["data"] = "frame:/pause"
+    assert owner_callback(update, 42, 7) is None
+    assert panel_buttons("/stats")[0][0]["style"] == "primary"
+
+
+def test_panel_click_updates_one_message_without_sending_another(monkeypatch):
+    store = Store(mongomock.MongoClient(tz_aware=True).project)
+    telegram = Mock()
+    stop = Mock()
+    stop.is_set.side_effect = [False, False, True]
+    lease = Mock()
+    lease.is_set.return_value = True
+    monkeypatch.setattr(store, "renew", lambda: True)
+    monkeypatch.setattr("manhwa.admin_bot.verified_owner", lambda *_: 42)
+    query = {"id": "query", "data": "frame:/queue", "from": {"id": 42},
+             "message": {"chat": {"type": "private", "id": 42}, "from": {"id": 7}, "message_id": 123}}
+    results = {"getWebhookInfo": {}, "getMe": {"id": 7, "username": "framebot"},
+               "getUpdates": [{"update_id": 11, "callback_query": query}]}
+    telegram.call.side_effect = lambda method, *_, **__: results.get(method, True)
+    run(store, telegram, stop, lease)
+    telegram.message.assert_not_called()
+    edit = next(call.args[1] for call in telegram.call.call_args_list if call.args[0] == "editMessageText")
+    assert edit["message_id"] == 123 and "FRAME · Очередь глав" in edit["text"]
+    assert edit["reply_markup"]["inline_keyboard"][1][0]["style"] == "primary"

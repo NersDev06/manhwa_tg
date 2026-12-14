@@ -65,3 +65,20 @@ def test_late_recommendation_coalesces_backlog():
     promotions.deliver_one(s,tg);promotions.prepare(s);promotions.deliver_one(s,tg)
     assert tg.message.call_count==1
     assert s.subs.find_one({'_id':'a'})['promotion_anchor']==12
+
+
+def test_recommendations_have_three_columns_and_only_link_to_other_public_channels():
+    store = setup()
+    store.subs.insert_many([
+        {'_id': 'c', 'enabled': True, 'public_url': 'https://t.me/ccccc', 'title': 'Как выжить в академии'},
+        {'_id': 'd', 'enabled': True, 'public_url': 'https://t.me/ddddd'},
+        {'_id': 'e', 'enabled': True, 'public_url': 'https://t.me/eeeee'},
+        {'_id': 'private', 'enabled': True},
+        {'_id': 'paused', 'enabled': False, 'public_url': 'https://t.me/paused'},
+    ])
+    rows = promotions.recommendation_buttons(store, 'a')
+    assert [len(row) for row in rows] == [3, 1]
+    assert rows[0][1] == {'text': 'Академия', 'url': 'https://t.me/ccccc'}
+    assert {button['url'] for row in rows for button in row} == {
+        'https://t.me/bbbbb', 'https://t.me/ccccc', 'https://t.me/ddddd', 'https://t.me/eeeee',
+    }

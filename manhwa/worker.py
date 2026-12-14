@@ -4,6 +4,7 @@ import re
 import signal
 import threading
 import time
+from subprocess import SubprocessError
 
 from . import spool
 from .preview import from_cached_pages
@@ -12,6 +13,7 @@ from bson.decimal128 import Decimal128
 from .seo import chapter_caption, public_metadata
 from . import promotions
 from . import admin_bot
+from . import expansion
 from .channel_setup import refresh_navigation
 from .telegram import DeliveryRejected, DeliveryUnknown
 
@@ -78,6 +80,19 @@ class Worker:
             self.stop.set()
             return
 
+    def enroll_expansion(self, rows):
+        for row in rows:
+            if self.stop.is_set() or not self.lease_ok.is_set():
+                return
+            enrolled = self.store.subs.find_one({'catalog_slug': row['slug'], 'initialized': True}, {'_id': 1})
+            if enrolled:
+                continue
+            try:
+                count = expansion.enroll(self.store, self.source, self.telegram, row)
+                log.info('Enrolled %s (%s chapters)', row['slug'], count)
+            except Exception as exc:
+                log.warning('Expansion enrollment deferred for %s (%s)', row['slug'], type(exc).__name__)
+
     def discover(self):
         for sub in self.store.subs.find({'enabled': True}):
             if sub.get('checked') and (now() - sub['checked'].replace(tzinfo=now().tzinfo)).total_seconds() < self.poll_seconds:
@@ -131,6 +146,35 @@ class Worker:
             # The original message is already confirmed; reaction errors are optional.
             log.warning('Free reaction deferred for message %s', message_id)
 
+    def publish_preview(self, job, folder, title):
+        state = {'preview_attempted': True, 'status': 'processing', 'delivery_phase': 'pdf'}
+        try:
+            preview = from_cached_pages(folder)
+        except (OSError, ValueError, SubprocessError) as exc:
+            log.warning('Preview unavailable for job %s (%s)', job['_id'], type(exc).__name__)
+            self.store.jobs.update_one({'_id': job['_id']}, {'$set': state})
+            return
+
+        self.check_delivery_lease()
+        # Record the attempt before sending so a restart can't duplicate the photo.
+        self.store.jobs.update_one({'_id': job['_id']}, {'$set': {
+            'preview_attempted': True, 'status': 'sending', 'delivery_phase': 'preview'}})
+        try:
+            photo = self.telegram.photo(job['channel'], preview,
+                f"📖 {title} — Глава {job['number']}\nПревью главы")
+        except DeliveryUnknown:
+            log.warning('Preview unconfirmed for job %s; continuing with PDF', job['_id'])
+        except DeliveryRejected as exc:
+            if exc.code == 429:
+                # The worker applies Telegram's cooldown before any further sends.
+                raise
+            log.warning('Preview rejected for job %s (code %s)', job['_id'], exc.code)
+        else:
+            state['preview_receipt'] = {'message_id': photo['message_id']}
+        self.store.jobs.update_one({'_id': job['_id']}, {'$set': state})
+        if 'preview_receipt' in state:
+            self.seed_reaction(job, state['preview_receipt']['message_id'])
+
     def process(self, job):
         sending = False
         confirmed = False
@@ -144,24 +188,15 @@ class Worker:
                 if stats.get('source'):
                     self.store.subs.update_one({'_id': job['subscription']}, {'$set': {'active_source': stats['source']}})
                 meta = (self.store.subs.find_one({'_id': job['subscription']}) or {}).get('metadata') or {'main_title_ru': job['title'].split(' / ')[0]}
-                if not job.get('preview_receipt') and not sent:
-                    preview = from_cached_pages(folder)
-                    self.check_delivery_lease()
-                    self.store.jobs.update_one({'_id': job['_id']}, {'$set': {'status': 'sending', 'delivery_phase': 'preview'}})
-                    sending = True
-                    photo = self.telegram.photo(job['channel'], preview,
-                        f"📖 {meta['main_title_ru']} — Глава {job['number']}\nПревью главы")
-                    receipt = {'message_id': photo['message_id']}
-                    self.store.jobs.update_one({'_id': job['_id']}, {'$set': {
-                        'preview_receipt': receipt, 'status': 'processing', 'delivery_phase': 'pdf'}})
-                    sending = False
-                    self.seed_reaction(job, photo['message_id'])
+                if not (job.get('preview_attempted') or job.get('preview_receipt') or sent):
+                    self.publish_preview(job, folder, meta['main_title_ru'])
 
                 for index, path in enumerate(paths):
                     if index < len(sent):
                         continue
                     self.check_delivery_lease()
-                    self.store.jobs.update_one({'_id': job['_id']}, {'$set': {'status': 'sending'}})
+                    self.store.jobs.update_one({'_id': job['_id']}, {'$set': {
+                        'status': 'sending', 'delivery_phase': 'pdf'}})
                     sending = True
                     self.state(stage='uploading', part=index + 1, parts=len(paths), upload_bytes=path.stat().st_size, upload_sent=0, upload_total=path.stat().st_size)
                     title = job['title']
@@ -199,8 +234,9 @@ class Worker:
             self.state(stage='error', error=detail, job=str(job['_id']))
             if isinstance(exc, DeliveryRejected) and exc.retry_after:
                 from datetime import timedelta
-                self.store.db.runtime.update_one({'_id': 'telegram'}, {'$max': {'not_before': now() + timedelta(seconds=exc.retry_after + 5)}}, upsert=True)
-                self.store.jobs.update_one({'_id': job['_id']}, {'$set': {'retry_at': now() + timedelta(seconds=exc.retry_after + 5)}})
+                retry_at = now() + timedelta(seconds=exc.retry_after + 5)
+                self.store.db.runtime.update_one({'_id': 'telegram'}, {'$max': {'not_before': retry_at}}, upsert=True)
+                self.store.jobs.update_one({'_id': job['_id']}, {'$set': {'retry_at': retry_at}})
             if status in ('failed', 'uncertain'):
                 self.telegram.alert(self.admin, f"Нужна проверка главы {job['name']}: {status}. ID: {job['_id']}")
             log.warning('Job %s: %s (%s)', job['_id'], status, type(exc).__name__)
@@ -234,6 +270,8 @@ class Worker:
             self.state(stage='starting', host='heroku' if os.environ.get('DYNO') else 'local', chapter_delay=self.chapter_delay, poll_seconds=self.poll_seconds, heartbeat=now())
             self.store.event('worker_started')
             metrics_at = 0
+            enrollment_at = None
+            expansion_rows = expansion.channels() if os.environ.get('DYNO') else []
             promotions.recover(self.store)
             if os.environ.get("DYNO"):
                 threading.Thread(target=admin_bot.run,
@@ -244,6 +282,9 @@ class Worker:
                 if time.monotonic() - metrics_at > 300:
                     self.metrics()
                     metrics_at = time.monotonic()
+                if expansion_rows and (enrollment_at is None or time.monotonic() - enrollment_at > 900):
+                    self.enroll_expansion(expansion_rows)
+                    enrollment_at = time.monotonic()
                 self.discover()
                 if self.stop.is_set() or not self.lease_ok.is_set():
                     break

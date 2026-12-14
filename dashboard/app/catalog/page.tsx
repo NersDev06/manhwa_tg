@@ -16,19 +16,19 @@ import {
 } from "@/lib/library";
 export const revalidate = 300;
 export const metadata: Metadata = {
-  title: { absolute: "Манхва на русском — каталог Telegram-каналов | FRAME" },
-  description: "Каталог манхвы на русском: новые серии, рекомендации, оглавления Telegram-каналов и ссылки на официальное чтение.",
-  keywords: ["манхва", "манхва на русском", "читать манхву", "telegram манхва", "корейские комиксы", "webtoon"],
+  title: { absolute: "Манхва и манга на русском — каталог Telegram-каналов | FRAME" },
+  description: "Каталог манхвы и манги на русском с рекомендациями, оглавлениями Telegram-каналов и ссылками на официальные издания.",
+  keywords: ["манхва", "манхва на русском", "читать манхву", "telegram манхва", "корейские комиксы", "webtoon", "манга на русском"],
   alternates: { canonical: CATALOG },
   openGraph: {
-    title: "FRAME — найди свою следующую манхву",
+    title: "FRAME — каталог манхвы и манги",
     description:
       "Новые серии, рекомендации и прямые ссылки на чтение.",
     url: CATALOG,
     type: "website",
     locale: "ru_RU",
     siteName: "FRAME",
-    images: [{ url: CATALOG + "/og/library", width: 1200, height: 630, alt: "Каталог манхвы FRAME" }],
+    images: [{ url: CATALOG + "/og/library", width: 1200, height: 630, alt: "Каталог FRAME" }],
   },
   twitter: {
     card: "summary_large_image",
@@ -58,7 +58,7 @@ export default async function CatalogPage() {
           __html: jsonLd({
             "@context": "https://schema.org",
             "@type": "CollectionPage",
-            name: "FRAME — каталог манхвы на русском",
+            name: "FRAME — каталог манхвы и манги на русском",
             url: CATALOG,
             mainEntity: {
               "@type": "ItemList",
@@ -75,14 +75,14 @@ export default async function CatalogPage() {
       <section className="lib-hero lib-masthead">
         <div className="lib-hero-copy">
           <span className="lib-masthead-label">FRAME / 01</span>
-          <h1>Каталог манхвы</h1>
+          <h1>Каталог манхвы и манги</h1>
           <p>Последние главы из Telegram, оглавления и ссылки на официальные издания.</p>
           <div className="lib-hero-actions">
             <a href="#fresh-chapters" className="lib-button">
               Свежие главы <ArrowDown size={17} />
             </a>
             <a href="#titles" className="lib-outline">
-              Найти манхву <Search size={16} />
+              Найти тайтл <Search size={16} />
             </a>
           </div>
           <div className="lib-hero-numbers">

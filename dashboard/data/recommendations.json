@@ -7,9 +7,9 @@
       "Руководство по выживанию странствующего рыцаря",
       "The Wandering Knight’s Survival Manual"
     ],
-    "cover": "/covers/editorial-kak-vyzhit-stranstvuyushchemu-rytsaryu.svg",
-    "coverWidth": 360,
-    "coverHeight": 520,
+    "cover": "/covers/kak-vyzhit-stranstvuyushchemu-rytsaryu-webtoon.webp",
+    "coverWidth": 480,
+    "coverHeight": 540,
     "genres": [
       "Фэнтези",
       "Приключения"
@@ -18,6 +18,8 @@
     "description": "Иоганн получает вторую жизнь в дворянской семье и ищет своё место в мире странствующих рыцарей.",
     "about": "В приключении важны находчивость и умение договариваться: знания из прошлой жизни помогают Иоганну там, где одного меча недостаточно. Хороший выбор после истории об Энкриде, если хочется средневекового фэнтези с путешествиями.",
     "reference": "https://www.webtoons.com/en/fantasy/how-to-survive-as-a-wandering-knight/list?title_no=11051",
+    "russianReadingUrl": "https://manga-shi.org/manga/how-to-survive-as-a-wandering-knight/",
+    "announcementChannel": "https://t.me/stranstvuyushchiy_rytsar_frame",
     "spotlight": "Набирает интерес",
     "status": "Выходит"
   },
@@ -27,11 +29,12 @@
     "english": "The Warrior’s Ballad",
     "aliases": [
       "Баллада воина",
+      "Баллада о герое",
       "Ballad of the Hero"
     ],
-    "cover": "/covers/editorial-ballada-o-voine.svg",
-    "coverWidth": 360,
-    "coverHeight": 520,
+    "cover": "/covers/ballada-o-voine-webtoon.webp",
+    "coverWidth": 480,
+    "coverHeight": 540,
     "genres": [
       "Фэнтези",
       "Экшен"
@@ -40,20 +43,22 @@
     "description": "Павший мечник спустя сто лет возвращается к жизни и пытается понять, что на самом деле произошло в его последней войне.",
     "about": "За второй жизнью героя скрывается загадка первой. Если тебе нравится в «Регрессоре» то, как прошлое мешает строить будущее, здесь похожий вопрос раскрывается через судьбу имперского мечника.",
     "reference": "https://www.webtoons.com/en/action/the-warriors-ballad/list?title_no=11210",
+    "russianReadingUrl": "https://manga-shi.org/manga/ballada-o-geroe/",
+    "announcementChannel": "https://t.me/ballada_o_voine_frame",
     "spotlight": "Свежая серия",
     "status": "Выходит"
   },
   {
     "slug": "tidal-warning",
-    "title": "Tidal Warning",
+    "title": "Предупреждение о цунами",
     "english": "Tidal Warning",
     "aliases": [
       "Предупреждение о приливе",
       "해일주의보"
     ],
-    "cover": "/covers/editorial-tidal-warning.svg",
-    "coverWidth": 360,
-    "coverHeight": 520,
+    "cover": "/covers/tidal-warning-webtoon.webp",
+    "coverWidth": 480,
+    "coverHeight": 540,
     "genres": [
       "Романтика",
       "Драма"
@@ -62,6 +67,7 @@
     "description": "Первая любовь Данби возвращается после долгой разлуки — и оказывается её новым начальником.",
     "about": "Завязка превращает привычную рабочую обстановку в историю о втором шансе: Данби хочет держаться подальше от прошлого, а встреча ставит под сомнение её планы. Подойдёт тем, кто ищет современную романтическую драму.",
     "reference": "https://www.webtoons.com/en/romance/tidal-warning/list?title_no=11539",
+    "russianReadingUrl": "https://joilmang.com/manga/tidal-warning",
     "spotlight": "Свежая серия",
     "status": "Выходит"
   },
@@ -73,9 +79,9 @@
       "План вернувшегося наёмника",
       "The Regressed Mercenary’s Machinations"
     ],
-    "cover": "/covers/editorial-plan-pererozhdyonnogo-nayomnika.svg",
-    "coverWidth": 360,
-    "coverHeight": 520,
+    "cover": "/covers/plan-pererozhdyonnogo-nayomnika-webtoon.webp",
+    "coverWidth": 480,
+    "coverHeight": 540,
     "genres": [
       "Фэнтези",
       "Регрессия"
@@ -84,6 +90,7 @@
     "description": "Король наёмников возвращается в юность и получает шанс спасти семью до того, как начнётся война.",
     "about": "Герою приходится заново заслужить доверие и подготовить людей к угрозе, о которой пока знает только он. Ближе всего к «Регрессору падшего дома» по сочетанию семейной истории и военной стратегии.",
     "reference": "https://www.webtoons.com/en/action/the-regressed-mercenary-has-a-plan/list?title_no=7261",
+    "russianReadingUrl": "https://joilmang.com/manga/plan-pererozhdennogo-naemnika",
     "spotlight": null,
     "status": "Выходит"
   },
@@ -96,9 +103,9 @@
       "Star-Embracing Swordmaster",
       "Star-Fostered Swordmaster"
     ],
-    "cover": "/covers/editorial-zvyozdnyy-master-mecha.svg",
-    "coverWidth": 360,
-    "coverHeight": 520,
+    "cover": "/covers/zvyozdnyy-master-mecha-webtoon.webp",
+    "coverWidth": 480,
+    "coverHeight": 540,
     "genres": [
       "Фэнтези",
       "Экшен"
@@ -107,6 +114,8 @@
     "description": "Влад из трущоб берётся за меч и вступает на службу знатному дому, чтобы изменить свою судьбу.",
     "about": "Главное удовольствие здесь — следить, как герой шаг за шагом обретает мастерство. Меч подсказывает путь, но пройти его Влад должен сам. Подойдёт любителям историй о становлении рыцаря.",
     "reference": "https://www.webtoons.com/en/action/the-stellar-swordmaster/list?title_no=5988",
+    "russianReadingUrl": "https://manga-shi.org/manga/the-stellar-swordmaster/",
+    "announcementChannel": "https://t.me/zvezdnyy_master_mecha_frame",
     "spotlight": null,
     "status": "Выходит"
   },
@@ -118,9 +127,9 @@
       "Руководство по выживанию в академии",
       "How to Survive at the Academy"
     ],
-    "cover": "/covers/editorial-kak-vyzhit-v-akademii.svg",
-    "coverWidth": 360,
-    "coverHeight": 520,
+    "cover": "/covers/kak-vyzhit-v-akademii-webtoon.webp",
+    "coverWidth": 480,
+    "coverHeight": 540,
     "genres": [
       "Фэнтези",
       "Приключения"
@@ -129,30 +138,201 @@
     "description": "Игрок оказывается на месте изгоя в знакомой академии и пытается дожить до выпуска, не меняя сюжет.",
     "about": "Знание игры даёт Эду преимущество, пока его собственные поступки не начинают менять события. Это вариант для тех, кому в «Выбери меня!» интереснее всего правила мира и выбор героя в роли второстепенного персонажа.",
     "reference": "https://www.webtoons.com/en/fantasy/the-extras-academy-survival-guide/list?title_no=6465",
+    "russianReadingUrl": "https://mangalun.to/manga/rukovodstvo-po-vyzhivaniyu-v-akademii",
+    "announcementChannel": "https://t.me/vyzhit_v_akademii_frame",
     "spotlight": null,
     "status": "Выходит"
   },
   {
-    "slug": "velichayshiy-zastroyshchik",
-    "title": "Величайший застройщик",
-    "english": "The Greatest Estate Developer",
+    "slug": "skandalistka-vernulas",
+    "title": "Скандалистка вернулась",
+    "english": "The Scandal Maker Has Returned",
     "aliases": [
-      "Система всемогущего дизайнера",
-      "Лучший инженер в мире",
-      "The World's Best Engineer"
+      "Главная скандалистка вернулась",
+      "Возвращение скандалистки"
     ],
-    "cover": "/covers/editorial-velichayshiy-zastroyshchik.svg",
-    "coverWidth": 360,
-    "coverHeight": 520,
+    "cover": "/covers/skandalistka-vernulas-webtoon.webp",
+    "coverWidth": 480,
+    "coverHeight": 540,
+    "genres": [
+      "Романтика",
+      "Драма"
+    ],
+    "tone": "#dec0c7",
+    "description": "Гарриет берёт на себя вину кузины. Узнав, кто стоял за её падением, она решает использовать дурную славу себе на пользу.",
+    "about": "Светское общество уже вынесло Гарриет приговор. Теперь она может позволить себе говорить и делать то, на что раньше не осмеливалась.",
+    "reference": "https://www.webtoons.com/en/romance/the-scandal-maker-has-returned/list?title_no=10201",
+    "russianReadingUrl": "https://manga-shi.org/manga/the-scandal-maker-has-returned/",
+    "spotlight": null,
+    "status": "Выходит",
+    "announcementChannel": "https://t.me/skandalistka_frame"
+  },
+  {
+    "slug": "bashnya-dlya-chaynikov",
+    "title": "Руководство по покорению башни для чайников",
+    "english": "A Wimp’s Tower Strategy Guide",
+    "aliases": [
+      "Гайд балласта по покорению башни",
+      "Как покорить Башню Ханамджи"
+    ],
+    "cover": "/covers/bashnya-dlya-chaynikov-webtoon.webp",
+    "coverWidth": 480,
+    "coverHeight": 540,
     "genres": [
       "Фэнтези",
-      "Комедия"
+      "Экшен"
     ],
-    "tone": "#d8c5a0",
-    "description": "Инженер просыпается в теле дворянина и пытается вытащить его семью из долгов с помощью строительных проектов.",
-    "about": "Здесь задачи решают чертежами, сделками и изобретательностью. Если нравится наблюдать, как герой «Одиночного фермерства» обустраивает новый мир, эта завершённая комедия предлагает похожее удовольствие с упором на стройку.",
-    "reference": "https://www.webtoons.com/en/fantasy/the-greatest-estate-developer/list?title_no=3596",
+    "tone": "#d2cdab",
+    "description": "Робкий Бон Джу Хёк попадает в башню, где каждый этаж приходится брать с боем. Его шанс выжить — способность призывать помощников.",
+    "about": "Джу Хёк предпочитает обходить опасность, но башня постоянно вынуждает его решать, кому можно доверить свою жизнь. Рейтинг оригинала 18+.",
+    "reference": "https://www.webtoons.com/en/action/a-wimps-tower-strategy-guide/list?title_no=9701",
+    "russianReadingUrl": "https://manga-shi.org/manga/how-to-conquer-the-tower-of-hanamja/",
     "spotlight": null,
-    "status": "Завершена"
+    "status": "Выходит",
+    "announcementChannel": "https://t.me/bashnya_chainikov_frame"
+  },
+  {
+    "slug": "stal-storonnikom-zlodeev",
+    "title": "Стал сторонником злодеев",
+    "english": "The Patron of Villains",
+    "aliases": [
+      "Стал покровителем злодеев",
+      "Я стал покровителем злодеев"
+    ],
+    "cover": "/covers/stal-storonnikom-zlodeev-webtoon.webp",
+    "coverWidth": 480,
+    "coverHeight": 540,
+    "genres": [
+      "Фэнтези",
+      "Приключения"
+    ],
+    "tone": "#c2bfd9",
+    "description": "Оказавшись в мире игры, герой решает помочь будущим злодеям задолго до того, как они успеют ими стать.",
+    "about": "Он рассчитывает, что сможет изменить судьбы своих подопечных. Повзрослевшие подопечные по-своему понимают, чем ему обязаны.",
+    "reference": "https://www.webtoons.com/en/fantasy/the-patron-of-villains/list?title_no=9321",
+    "russianReadingUrl": "https://manga-shi.org/manga/became-a-supporter-of-villains/",
+    "spotlight": null,
+    "status": "Выходит"
+  },
+  {
+    "slug": "pastuh-arhimag",
+    "title": "Пастух-архимаг",
+    "english": "The Shepherd Wizard",
+    "aliases": [
+      "Пастух-волшебник"
+    ],
+    "cover": "/covers/pastuh-arhimag-webtoon.webp",
+    "coverWidth": 480,
+    "coverHeight": 540,
+    "genres": [
+      "Фэнтези",
+      "Приключения"
+    ],
+    "tone": "#c5d3b9",
+    "description": "Туран скрывает магический дар и живёт простым пастухом. Всё меняется, когда странствующий рыцарь замечает его силу.",
+    "about": "Туран вырос вдали от знатных семей, которые могли бы использовать его дар. Встреча с рыцарем ставит его перед выбором: остаться в укрытии или отправиться в столицу.",
+    "reference": "https://www.webtoons.com/en/fantasy/the-shepherd-wizard/list?title_no=10039",
+    "russianReadingUrl": "https://manga-shi.org/manga/shepherd-wizard/",
+    "spotlight": null,
+    "status": "Выходит"
+  },
+  {
+    "slug": "fogland",
+    "title": "Фогленд",
+    "english": "FOG LAND",
+    "aliases": [
+      "Fogland",
+      "포그랜드"
+    ],
+    "cover": "/covers/fogland-webtoon.webp",
+    "coverWidth": 480,
+    "coverHeight": 540,
+    "genres": [
+      "Триллер",
+      "Ужасы"
+    ],
+    "tone": "#b8c8d3",
+    "description": "Учитель Данте Кан приезжает преподавать в международную тюрьму. Бунт начинается прямо во время его первого урока.",
+    "about": "Чтобы выбраться из тюрьмы, Данте предстоит пройти через её девять кругов. Рейтинг оригинала 18+.",
+    "reference": "https://www.webtoons.com/en/action/fog-land/list?title_no=9299",
+    "russianReadingUrl": "https://manga-shi.org/manga/fogland/",
+    "spotlight": null,
+    "status": "Выходит"
+  },
+  {
+    "slug": "rayon-gokuraku",
+    "title": "Район Гокураку",
+    "english": "Gokurakugai",
+    "aliases": ["Гокуракугай", "Райский район", "極楽街"],
+    "format": "manga",
+    "cover": "/covers/rayon-gokuraku-viz.webp",
+    "coverWidth": 320,
+    "coverHeight": 480,
+    "genres": ["Экшен", "Мистика"],
+    "tone": "#d4aba5",
+    "description": "Альма и Тао берутся за дела, от которых отказываются остальные. За исчезновениями в районе Гокураку скрываются чудовища.",
+    "about": "В этом районе можно найти пропавшего человека, если знать, кому задать вопрос. Работа постепенно выводит Альму и Тао на существ, которые охотятся на жителей.",
+    "reference": "https://www.viz.com/gokurakugai",
+    "officialPublisher": "VIZ",
+    "russianReadingUrl": "https://mangabuff.ru/manga/raion-gokuraku",
+    "announcementChannel": "https://t.me/gokuraku_frame",
+    "status": "Выходит"
+  },
+  {
+    "slug": "tsenturiya",
+    "title": "Центурия",
+    "english": "Centuria",
+    "aliases": ["Kenturia", "ケントゥリア"],
+    "format": "manga",
+    "cover": "/covers/tsenturiya-viz.webp",
+    "coverWidth": 320,
+    "coverHeight": 460,
+    "genres": ["Фэнтези", "Экшен"],
+    "tone": "#c7b9a2",
+    "description": "Юлиан пробирается на невольничий корабль в надежде обрести свободу. После трагедии сила сотни погибших меняет его судьбу.",
+    "about": "У Юлиана появляются сила и выносливость сотни человек. Теперь ему приходится использовать этот дар, чтобы защитить ребёнка женщины, которая помогла ему на корабле.",
+    "reference": "https://www.viz.com/centuria",
+    "officialPublisher": "VIZ",
+    "russianReadingUrl": "https://mangastreak.com/manga/tsenturiya",
+    "announcementChannel": "https://t.me/centuria_frame",
+    "status": "Выходит"
+  },
+  {
+    "slug": "vedmak-iti",
+    "title": "Ведьмак Ити",
+    "english": "Ichi the Witch",
+    "aliases": ["Ичи Ведьма", "Ведьмак Ичи", "Madan no Ichi", "魔男のイチ"],
+    "format": "manga",
+    "cover": "/covers/vedmak-iti-viz.webp",
+    "coverWidth": 320,
+    "coverHeight": 480,
+    "genres": ["Фэнтези", "Приключения"],
+    "tone": "#dcbe8f",
+    "description": "Охотник Ити проходит испытание древнего существа и получает силу, которой до него могли владеть только ведьмы.",
+    "about": "Ведьма Дескарас берёт Ити под своё крыло. Вместе они охотятся на магиков, каждый из которых требует пройти своё испытание.",
+    "reference": "https://www.viz.com/ichi-the-witch",
+    "officialPublisher": "VIZ",
+    "russianReadingUrl": "https://wamanga.ru/manga/vedmak-iti",
+    "announcementChannel": "https://t.me/vedmak_iti_frame",
+    "status": "Выходит"
+  },
+  {
+    "slug": "polunochnyy-motiv-serdca",
+    "title": "Полуночный мотив сердца",
+    "english": "Tune In to the Midnight Heart",
+    "aliases": ["Mayonaka Heart Tune", "Midnight Heart Tune", "真夜中ハートチューン"],
+    "format": "manga",
+    "cover": "/covers/polunochnyy-motiv-serdca-kodansha.webp",
+    "coverWidth": 360,
+    "coverHeight": 504,
+    "genres": ["Романтика", "Комедия"],
+    "tone": "#d8bdc9",
+    "description": "Арису ищет ведущую ночного эфира, который когда-то помог ему справляться с одиночеством. Знакомый голос он слышит в школьном радиоклубе.",
+    "about": "Четыре участницы радиоклуба мечтают о работе, связанной с голосом. Арису помогает им готовиться к будущей карьере и пытается понять, кто вёл тот эфир.",
+    "reference": "https://kodansha.us/book/tune-in-to-the-midnight-heart/",
+    "officialPublisher": "Kodansha",
+    "russianReadingUrl": "https://wamanga.ru/manga/polunochnyy-motiv-serdca",
+    "announcementChannel": "https://t.me/midnight_heart_frame",
+    "status": "Выходит"
   }
 ]

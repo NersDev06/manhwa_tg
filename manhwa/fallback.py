@@ -11,9 +11,10 @@ from bs4 import BeautifulSoup
 import requests
 from .source import MangaShi, Chapter, SourceError
 from .store import now
-from . import buff, remanga
+from . import buff, expansion, joil, remanga, streak
 
-LABELS = {'mangashi': 'MangaShi', 'wamanga': 'WaManga', 'mangabuff': 'MangaBuff', 'remanga': 'ReManga'}
+LABELS = {'mangashi': 'MangaShi', 'wamanga': 'WaManga', 'mangabuff': 'MangaBuff',
+          'remanga': 'ReManga', 'mangastreak': 'MangaStreak', 'joilmang': 'Joilmang'}
 
 
 @dataclass(frozen=True)
@@ -33,7 +34,7 @@ class ResilientSource(MangaShi):
     def __init__(self, *args, config=None, **kwargs):
         super().__init__(*args, **kwargs)
         rows = config if config is not None else json.loads(
-            (Path(__file__).resolve().parent.parent / 'config/channels.json').read_text())
+            (Path(__file__).resolve().parent.parent / 'config/channels.json').read_text()) + expansion.channels()
         self.titles = {r['url']: r for r in rows}
         self.store = None
         self.cache = {}
@@ -50,6 +51,10 @@ class ResilientSource(MangaShi):
             headers = {'Referer': 'https://remanga.org/', 'Origin': 'https://remanga.org'}
         elif host == 'wamanga.ru':
             headers = {'Referer': 'https://wamanga.ru/'}
+        elif host == 'mangastreak.com':
+            headers = {'Referer': streak.BASE + '/'}
+        elif host in ('joilmang.com', joil.IMAGE_HOST):
+            headers = {'Referer': joil.BASE + '/'}
         else:
             headers = {}
         kwargs['headers'] = {**headers, **kwargs.get('headers', {})}
@@ -127,11 +132,18 @@ class ResilientSource(MangaShi):
                 return buff.catalogue(self, config['url'])
             if kind == 'remanga':
                 return remanga.catalogue(self, config)
+            if kind == 'mangastreak':
+                return streak.catalogue(self, config['url'])
+            if kind == 'joilmang':
+                return joil.catalogue(self, config['url'])
             raise SourceError('Unknown source kind')
         title, chapters = self._probe(canonical, config, read)
         indexed = {}
+        minimum = self._number(config.get('min_chapter', 0))
         for chapter in chapters:
             number = self._number(chapter.number)
+            if number < minimum:
+                continue
             previous = indexed.get(number)
             if previous and previous.url != chapter.url:
                 raise SourceError('Ambiguous chapter numbers in ' + LABELS[kind])
@@ -159,6 +171,10 @@ class ResilientSource(MangaShi):
             return MangaShi.chapters(self, url)
         row = self.titles[url]
         catalogues = self._catalogues(url)
+        discovery = [(config, title, chapters) for config, title, chapters in catalogues
+                     if not config.get('fallback_only')]
+        if not discovery:
+            raise SourceError('No source catalogue available for chapter discovery')
         volume = int(row['canonical_volume'])
         existing = {}
         if self.store:
@@ -170,7 +186,7 @@ class ResilientSource(MangaShi):
                         raise SourceError('Queue identity ambiguous; explicit volume mapping required')
                     existing[number] = job
         merged = {}
-        for config, title, chapters in catalogues:
+        for config, title, chapters in discovery:
             for number, chapter in chapters.items():
                 if number in merged:
                     continue
@@ -182,7 +198,7 @@ class ResilientSource(MangaShi):
             self.store.subs.update_many({'url': url}, {'$set': {
                 'fallback_missing': [format(n, 'f') for n in existing if n not in merged],
                 'available_sources': [LABELS[c['kind']] for c, _, _ in catalogues if c.get('images_enabled', True)]}})
-        return catalogues[0][1], sorted(merged.values(), key=lambda chapter: chapter.order)
+        return discovery[0][1], sorted(merged.values(), key=lambda chapter: chapter.order)
 
     def _resolve(self, url):
         for canonical, row in self.titles.items():
@@ -227,10 +243,18 @@ class ResilientSource(MangaShi):
                 return buff.pages(self, candidate.url)
             if candidate.kind == 'remanga':
                 return remanga.pages(self, candidate.url, candidate.config, candidate.number)
+            if candidate.kind == 'mangastreak':
+                return streak.pages(self, candidate.url)
+            if candidate.kind == 'joilmang':
+                return joil.pages(self, candidate.url)
             with self.get(candidate.url) as response:
                 soup = BeautifulSoup(response.content, 'html.parser')
-            pages = [urljoin(candidate.url, i.get('data-src') or i.get('src', '')) for i in soup.select('img.reader-page')]
-            if not pages or any(urlparse(p).scheme != 'https' or urlparse(p).hostname != 'wamanga.ru' for p in pages):
+            images = [i.get('data-source') or i.get('data-src') or i.get('src') for i in soup.select('img.reader-page')]
+            if not images or any(not image for image in images):
+                raise SourceError('WaManga reader images missing or unexpected host')
+            pages = [urljoin(candidate.url, image) for image in images]
+            if any(urlparse(p).scheme != 'https' or urlparse(p).hostname != 'wamanga.ru'
+                   or p == candidate.url for p in pages):
                 raise SourceError('WaManga reader images missing or unexpected host')
             return pages
         return self._probe(candidate.canonical, candidate.config, read, chapter=candidate.url)

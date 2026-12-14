@@ -12,6 +12,7 @@ export type Book = {
   channel: string | null;
   spotlight?: string | null;
   status?: string;
+  format?: string;
   cover: string;
   coverWidth: number;
   coverHeight: number;
@@ -20,6 +21,9 @@ export type Book = {
   description: string;
   about: string;
   reference: string;
+  officialPublisher?: string;
+  russianReadingUrl?: string;
+  announcementChannel?: string;
   chapters: Chapter[];
   checkedAt: string | null;
 };
