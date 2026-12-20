@@ -5,6 +5,7 @@ import { Search, ArrowUpRight, ArrowRight, Bookmark, X } from "lucide-react";
 import { chaptersLabel } from "@/lib/wording";
 import type { BookSummary, FreshChapter } from "@/lib/library-types";
 import { saveReadingPosition } from "@/lib/reading-position";
+import { trackEvent } from "@/lib/track";
 const normalize = (s: string) =>
   s
     .toLocaleLowerCase("ru")
@@ -25,10 +26,21 @@ export default function LibraryExplorer({ books, recent }: { books: BookSummary[
       if (Array.isArray(saved)) setFavorites(books.filter((book) => saved.includes(book.slug)).map((book) => book.slug));
     } catch {}
   }, [books]);
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (trimmed.length < 2) return;
+    const timer = setTimeout(() => {
+      trackEvent({ kind: "site_search", query: trimmed });
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [query]);
   function toggleFavorite(slug: string) {
-    const next = favorites.includes(slug) ? favorites.filter((saved) => saved !== slug) : [...favorites, slug];
+    const exists = favorites.includes(slug);
+    const next = exists ? favorites.filter((saved) => saved !== slug) : [...favorites, slug];
     setFavorites(next);
     try { localStorage.setItem(shelfKey, JSON.stringify(next)); } catch {}
+    const book = books.find((b) => b.slug === slug);
+    trackEvent({ kind: exists ? "site_shelf_remove" : "site_shelf_add", slug, title: book?.title });
   }
   const updates = (shelfOnly ? recent.filter((chapter) => favorites.includes(chapter.slug)) : recent).slice(0, 6);
   const genres = [
@@ -81,7 +93,10 @@ export default function LibraryExplorer({ books, recent }: { books: BookSummary[
         <div className="lib-fresh-grid">
           {updates.map((chapter) => (
             <a className="lib-fresh-link" href={chapter.url} key={chapter.url} target="_blank" rel="noopener noreferrer"
-              onClick={() => saveReadingPosition(chapter.slug, chapter.number, chapter.url)}>
+              onClick={() => {
+                saveReadingPosition(chapter.slug, chapter.number, chapter.url);
+                trackEvent({ kind: "site_telegram_click", slug: chapter.slug, title: chapter.title, chapter: chapter.number });
+              }}>
               <span>
                 <strong>{chapter.title} · глава {chapter.number}</strong>
                 <small>{chapter.label} · PDF в Telegram</small>

@@ -26,9 +26,20 @@ import {
   TriangleAlert,
   Users,
   WifiOff,
+  Zap,
+  RotateCcw,
+  SkipForward,
+  CheckCircle2,
 } from "lucide-react";
+import {
+  DeepStatsPanel,
+  LiveFeedPanel,
+  type AnalyticsPayload,
+  type BotSettings,
+} from "@/components/analytics-panels";
 const navigation = {
   overview: { label: "Обзор", short: "Обзор", icon: LayoutDashboard },
+  feed: { label: "Живая лента", short: "Лента", icon: Zap },
   queue: { label: "Очередь глав", short: "Очередь", icon: Layers3 },
   channels: { label: "Каналы", short: "Каналы", icon: BookOpen },
   stats: { label: "Статистика", short: "Статистика", icon: BarChart3 },
@@ -94,6 +105,9 @@ type State = {
   at: string;
   online: boolean;
   paused: boolean;
+  activePending?: number;
+  pausedPending?: number;
+  analytics?: AnalyticsPayload;
   events: {
     _id: string;
     at: string;
@@ -181,23 +195,48 @@ export default function Control({ initialAuth, initialTab }: { initialAuth: bool
     [queueError, setQueueError] = useState("");
   const [actionBusy, setActionBusy] = useState(false);
   const [actionError, setActionError] = useState("");
-  async function pause(paused: boolean, subscription?: string) {
+  const [actionNote, setActionNote] = useState("");
+  async function sendControl(payload: Record<string, unknown>, note = "") {
     setActionBusy(true);
     setActionError("");
+    setActionNote("");
     try {
       const r = await fetch("/api/control", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ paused, subscription }),
+        body: JSON.stringify(payload),
       });
       const value = await r.json();
       if (!r.ok) throw Error(value.error);
+      if (note) setActionNote(note);
       await refresh();
     } catch (e) {
       setActionError(e instanceof Error ? e.message : "Ошибка управления");
     } finally {
       setActionBusy(false);
     }
+  }
+  async function pause(paused: boolean, subscription?: string) {
+    await sendControl({ paused, subscription });
+  }
+  async function pollNow() {
+    await sendControl({ action: "poll_now" }, "Внеплановая проверка источников запущена");
+  }
+  async function resolveJob(jobId: string, resolution: "retry" | "skip" | "sent") {
+    await sendControl(
+      { action: "resolve_job", jobId, resolution },
+      resolution === "retry"
+        ? "Глава возвращена в очередь"
+        : resolution === "skip"
+          ? "Глава пропущена"
+          : "Глава отмечена отправленной",
+    );
+  }
+  async function toggleBotSetting(key: keyof BotSettings, value: boolean) {
+    await sendControl({ action: "bot_settings", settings: { [key]: value } });
+  }
+  async function toggleFeedback(feedbackId: string, status: "done" | "new") {
+    await sendControl({ action: "feedback_status", feedbackId, status });
   }
   const refresh = useCallback(async () => {
     try {
@@ -270,8 +309,10 @@ export default function Control({ initialAuth, initialTab }: { initialAuth: bool
   const count = (key: string) =>
     data?.channels.reduce((n, c) => n + (c.counts[key] || 0), 0) || 0;
   const sent = count("sent"),
-    pending = count("pending"),
-    attention = count("failed") + count("uncertain");
+    pending = data?.activePending ?? count("pending"),
+    pausedPending = data?.pausedPending ?? 0,
+    attention = count("failed") + count("uncertain"),
+    newFeedback = data?.analytics?.feedback.filter((f) => f.status === "new").length || 0;
   const searchTerm = filter.trim().toLowerCase();
   const visibleChannels = data?.channels.filter((c) => {
     const matches = `${c.title} ${c.stats?.username ?? ""}`.toLowerCase().includes(searchTerm);
@@ -377,6 +418,7 @@ export default function Control({ initialAuth, initialTab }: { initialAuth: bool
                 <span className="nav-full">{label}</span>
                 <span className="nav-short">{short}</span>
                 {id === "issues" && attention > 0 && <b>{attention}</b>}
+                {id === "feed" && newFeedback > 0 && <b>{newFeedback}</b>}
               </button>
             );
           })}
@@ -447,35 +489,49 @@ export default function Control({ initialAuth, initialTab }: { initialAuth: bool
               <h1>
                 {tab === "overview"
                   ? "Панель управления"
-                  : tab === "queue"
-                    ? "Очередь публикаций"
-                    : tab === "channels"
-                      ? "Твоя сеть каналов"
-                      : tab === "stats"
-                        ? "Статистика"
-                        : tab === "sources"
-                        ? "Резервные источники"
-                        : "Журнал работы"}
+                  : tab === "feed"
+                    ? "Живая лента и аналитика"
+                    : tab === "queue"
+                      ? "Очередь публикаций"
+                      : tab === "channels"
+                        ? "Твоя сеть каналов"
+                        : tab === "stats"
+                          ? "Статистика"
+                          : tab === "sources"
+                            ? "Резервные источники"
+                            : "Журнал работы"}
                 <span className="title-dot">.</span>
               </h1>
               <p className="muted">
                 {tab === "overview"
                   ? "Все главы на своих местах. Каждый процесс — на виду."
-                  : tab === "queue"
-                    ? "Порядок глав, повторные попытки и результаты отправки."
-                    : tab === "channels"
-                      ? "Живые показатели и состояние публикаций каждого тайтла."
-                      : tab === "stats"
-                        ? "Подписки, главы и объём опубликованных PDF."
-                        : tab === "sources"
-                        ? "Доступность каталогов и автоматическая смена источника."
-                        : "История публикаций, настройки и главы, требующие проверки."}
+                  : tab === "feed"
+                    ? "Новые подписчики, комментарии, реакции, клики с сайта и заявки читателей."
+                    : tab === "queue"
+                      ? "Порядок глав, повторные попытки и результаты отправки."
+                      : tab === "channels"
+                        ? "Живые показатели и состояние публикаций каждого тайтла."
+                        : tab === "stats"
+                          ? "Динамика подписчиков, кликов, комментариев и опубликованных глав."
+                          : tab === "sources"
+                            ? "Доступность каталогов и автоматическая смена источника."
+                            : "История публикаций, настройки и главы, требующие проверки."}
               </p>
             </div>
-            <button className="secondary" onClick={() => void refresh()}>
-              <RefreshCw size={16} /> Обновить
-            </button>
+            <div className="heading-actions">
+              <button className="secondary" disabled={actionBusy} onClick={() => void pollNow()}>
+                <Zap size={16} /> Проверить источники
+              </button>
+              <button className="secondary" onClick={() => void refresh()}>
+                <RefreshCw size={16} /> Обновить
+              </button>
+            </div>
           </div>
+          {actionNote && (
+            <div role="status" className="notice ok">
+              <Check size={16} /> {actionNote}
+            </div>
+          )}
           {error && (
             <div role="alert" className="notice error">
               <WifiOff size={18} />
@@ -552,7 +608,9 @@ export default function Control({ initialAuth, initialTab }: { initialAuth: bool
                       {
                         label: "В очереди",
                         value: pending,
-                        foot: "глав ожидают публикации",
+                        foot: pausedPending > 0
+                          ? `активных (+${number(pausedPending)} на паузе)`
+                          : "активных глав ожидают публикации",
                         icon: Layers3,
                         state: "pending",
                       },
@@ -748,8 +806,19 @@ export default function Control({ initialAuth, initialTab }: { initialAuth: bool
                   </button>
                 </section>
               )}
+              {tab === "feed" && data.analytics && (
+                <LiveFeedPanel
+                  analytics={data.analytics}
+                  titleOf={title}
+                  onToggleSetting={toggleBotSetting}
+                  onToggleFeedback={toggleFeedback}
+                  busy={actionBusy}
+                />
+              )}
               {tab === "stats" && (
-                <section className="panel audience-week">
+                <>
+                  {data.analytics && <DeepStatsPanel analytics={data.analytics} />}
+                  <section className="panel audience-week">
                   <div className="panel-heading"><h2>Статистика за 7 дней</h2></div>
                   <div className="audience-totals">
                     <div><span>Опубликовано глав</span><strong>{number(data.channels.reduce((total, channel) => total + (channel.week?.chapters ?? 0), 0))}</strong></div>
@@ -775,6 +844,7 @@ export default function Control({ initialAuth, initialTab }: { initialAuth: bool
                     </table>
                   </div>
                 </section>
+                </>
               )}
               {(tab === "overview" || tab === "channels") && (
                 <section className="panel channel-panel">
@@ -984,6 +1054,7 @@ export default function Control({ initialAuth, initialTab }: { initialAuth: bool
                           <th>СТАТУС</th>
                           <th>ПОПЫТКИ</th>
                           <th>ДЕТАЛИ</th>
+                          <th />
                         </tr>
                       </thead>
                       <tbody>
@@ -1006,6 +1077,36 @@ export default function Control({ initialAuth, initialTab }: { initialAuth: bool
                                   : j.retry_at
                                     ? `Повтор после ${time(j.retry_at)}`
                                     : "Ожидает своей очереди")}
+                            </td>
+                            <td className="job-actions">
+                              {j.status !== "sent" && (
+                                <>
+                                  <button
+                                    className="mini-action"
+                                    disabled={actionBusy}
+                                    title="Повторить сейчас"
+                                    onClick={() => void resolveJob(j._id, "retry")}
+                                  >
+                                    <RotateCcw size={13} />
+                                  </button>
+                                  <button
+                                    className="mini-action"
+                                    disabled={actionBusy}
+                                    title="Пропустить главу"
+                                    onClick={() => void resolveJob(j._id, "skip")}
+                                  >
+                                    <SkipForward size={13} />
+                                  </button>
+                                  <button
+                                    className="mini-action"
+                                    disabled={actionBusy}
+                                    title="Отметить отправленной"
+                                    onClick={() => void resolveJob(j._id, "sent")}
+                                  >
+                                    <CheckCircle2 size={13} />
+                                  </button>
+                                </>
+                              )}
                             </td>
                           </tr>
                         ))}
@@ -1134,6 +1235,29 @@ export default function Control({ initialAuth, initialTab }: { initialAuth: bool
                               проверки может создать дубликат.
                             </p>
                           )}
+                          <div className="issue-actions">
+                            <button
+                              className="mini-action"
+                              disabled={actionBusy}
+                              onClick={() => void resolveJob(j.id, "retry")}
+                            >
+                              <RotateCcw size={14} /> Повторить
+                            </button>
+                            <button
+                              className="mini-action"
+                              disabled={actionBusy}
+                              onClick={() => void resolveJob(j.id, "skip")}
+                            >
+                              <SkipForward size={14} /> Пропустить
+                            </button>
+                            <button
+                              className="mini-action"
+                              disabled={actionBusy}
+                              onClick={() => void resolveJob(j.id, "sent")}
+                            >
+                              <CheckCircle2 size={14} /> Уже в канале
+                            </button>
+                          </div>
                         </div>
                       </article>
                     ))}

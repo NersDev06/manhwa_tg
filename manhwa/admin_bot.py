@@ -14,9 +14,12 @@ log = logging.getLogger(__name__)
 DASHBOARD = "https://www.manhwareader.app/?tab=stats"
 COMMANDS = {
     "stats": "Статистика за 7 дней",
+    "digest": "Сводка аналитики за сегодня",
     "channels": "Подписчики и главы по каналам",
     "queue": "Очередь и ошибки",
     "status": "Состояние издателя",
+    "poll": "Проверить источники сейчас",
+    "alerts": "Уведомления о комментариях и событиях",
     "dashboard": "Открыть пульт FRAME",
     "pause": "Пауза после текущей главы",
     "resume": "Возобновить публикации",
@@ -124,9 +127,176 @@ def weekly_summary(store):
             f"Изменение за неделю  <b>{delta}</b>")
 
 
+def daily_digest(store):
+    today = now().astimezone(ZoneInfo("Asia/Bishkek")).date().isoformat()
+    rows = list(store.db.analytics_daily.find({"day": today}))
+    joined = sum(r.get("subscribers_joined", 0) for r in rows)
+    left = sum(r.get("subscribers_left", 0) for r in rows)
+    comments = sum(r.get("comments", 0) for r in rows)
+    reactions = sum(r.get("reactions", 0) for r in rows)
+    chapters = sum(r.get("chapters_published", 0) for r in rows)
+    site_views = sum(r.get("site_views", 0) for r in rows)
+    tg_clicks = sum(r.get("telegram_clicks", 0) for r in rows)
+    searches = sum(r.get("searches", 0) for r in rows)
+    open_feedback = store.db.feedback.count_documents({"status": "new"})
+    return (f"<b>FRAME · Сводка за {today}</b>\n\n"
+            f"<b>Telegram</b>\n"
+            f"Новые подписчики: <b>+{joined}</b> · Отписки: <b>-{left}</b> (итого <b>{joined - left:+d}</b>)\n"
+            f"Комментарии: <b>{comments}</b> · Реакции: <b>{reactions}</b>\n"
+            f"Опубликовано глав: <b>{chapters}</b>\n\n"
+            f"<b>Каталог (сайт)</b>\n"
+            f"Просмотры: <b>{site_views}</b> · Клики в Telegram: <b>{tg_clicks}</b>\n"
+            f"Поисковых запросов: <b>{searches}</b>\n"
+            f"Новых заявок/сообщений: <b>{open_feedback}</b>")
+
+
+def alert_settings(store):
+    doc = store.db.runtime.find_one({"_id": "bot_settings"}) or {}
+    return {
+        "comments": doc.get("comments", True),
+        "subscribers": doc.get("subscribers", False),
+        "feedback": doc.get("feedback", True),
+        "digest": doc.get("digest", True),
+    }
+
+
+def sub_title(sub):
+    if not sub:
+        return "Канал"
+    return (sub.get("main_title_override")
+            or sub.get("metadata", {}).get("main_title_ru")
+            or (sub.get("title") or "").split(" / ")[0]
+            or "Канал")
+
+
+def actor_label(user):
+    if not user:
+        return "Читатель", None, None
+    name = " ".join(part for part in (user.get("first_name"), user.get("last_name")) if part).strip() or "Читатель"
+    return name, user.get("username"), user.get("id")
+
+
+def channel_index(store):
+    by_channel, by_discussion = {}, {}
+    for sub in store.subs.find({}, {"channel": 1, "title": 1, "main_title_override": 1,
+                                    "metadata.main_title_ru": 1, "telegram_stats.linked_chat_id": 1}):
+        if sub.get("channel") is not None:
+            by_channel[str(sub["channel"])] = sub
+        linked = (sub.get("telegram_stats") or {}).get("linked_chat_id")
+        if linked is not None:
+            by_discussion[str(linked)] = sub
+    return by_channel, by_discussion
+
+
+def handle_analytics_update(store, update, by_channel, by_discussion, telegram=None, owner=None):
+    """Capture real-time Telegram subscriber, comment, and reaction events."""
+    member = update.get("chat_member")
+    if member:
+        chat_id = str((member.get("chat") or {}).get("id", ""))
+        sub = by_channel.get(chat_id)
+        if sub:
+            old_st = (member.get("old_chat_member") or {}).get("status")
+            new_st = (member.get("new_chat_member") or {}).get("status")
+            user = (member.get("new_chat_member") or {}).get("user") or member.get("from")
+            if user and not user.get("is_bot"):
+                name, username, uid = actor_label(user)
+                joined = old_st in ("left", "kicked", "restricted", None) and new_st in ("member", "administrator", "creator")
+                left = old_st in ("member", "administrator") and new_st in ("left", "kicked")
+                if joined or left:
+                    kind = "subscriber_joined" if joined else "subscriber_left"
+                    inc = {"subscribers_joined": 1} if joined else {"subscribers_left": 1}
+                    store.record_activity(kind, sub["_id"], daily_inc=inc,
+                        actor_id=uid, actor_name=name, actor_username=username,
+                        channel_title=sub_title(sub))
+                    if telegram and owner and alert_settings(store).get("subscribers"):
+                        badge = "➕ Новый подписчик" if joined else "➖ Отписка"
+                        handle = f" (@{username})" if username else ""
+                        try:
+                            telegram.message(owner, f"<b>{badge}</b> · {escape(sub_title(sub))}\n{escape(name)}{escape(handle)}")
+                        except Exception:
+                            pass
+        return
+
+    reaction = update.get("message_reaction_count")
+    if reaction:
+        chat_id = str((reaction.get("chat") or {}).get("id", ""))
+        sub = by_channel.get(chat_id)
+        if sub:
+            msg_id = reaction.get("message_id")
+            items = []
+            total = 0
+            for r in reaction.get("reactions") or []:
+                rtype = r.get("type") or {}
+                emoji = rtype.get("emoji") or rtype.get("custom_emoji_id") or "⭐"
+                cnt = int(r.get("total_count", 0))
+                total += cnt
+                items.append({"emoji": emoji, "count": cnt})
+            store.record_activity("reaction_updated", sub["_id"], daily_inc={"reactions": 1},
+                message_id=msg_id, total=total, reactions=items[:8], channel_title=sub_title(sub))
+            if msg_id:
+                store.jobs.update_one(
+                    {"subscription": sub["_id"], "$or": [{"sent_parts.message_id": msg_id}, {"preview_receipt.message_id": msg_id}]},
+                    {"$set": {"reactions_total": total, "reactions": items[:8]}},
+                )
+        return
+
+    msg = update.get("message")
+    if msg:
+        chat_id = str((msg.get("chat") or {}).get("id", ""))
+        sub = by_discussion.get(chat_id)
+        if sub and not msg.get("is_automatic_forward"):
+            sender = msg.get("from") or {}
+            if sender.get("is_bot") or sender.get("id") == 777000:
+                return
+            name, username, uid = actor_label(sender)
+            text = (msg.get("text") or msg.get("caption") or "").strip()
+            if not text:
+                if msg.get("sticker"):
+                    text = f"[Стикер {msg['sticker'].get('emoji', '')}]".strip()
+                elif msg.get("photo"):
+                    text = "[Фото]"
+                elif msg.get("video") or msg.get("animation"):
+                    text = "[Видео/GIF]"
+                elif msg.get("voice"):
+                    text = "[Голосовое]"
+                else:
+                    return
+            reply_msg = msg.get("reply_to_message") or {}
+            reply_caption = reply_msg.get("caption") or reply_msg.get("text") or ""
+            chapter_hint = reply_caption.splitlines()[0][:80] if reply_caption else None
+            store.record_activity("comment_created", sub["_id"], daily_inc={"comments": 1},
+                actor_id=uid, actor_name=name, actor_username=username,
+                text=text[:500], message_id=msg.get("message_id"),
+                chapter_hint=chapter_hint, channel_title=sub_title(sub))
+            if telegram and owner and alert_settings(store).get("comments"):
+                handle = f" (@{username})" if username else ""
+                ctx = f"\n<i>{escape(chapter_hint)}</i>" if chapter_hint else ""
+                try:
+                    telegram.message(owner,
+                        f"💬 <b>Новый комментарий</b> · {escape(sub_title(sub))}{ctx}\n"
+                        f"<b>{escape(name)}{escape(handle)}:</b> {escape(text[:300])}")
+                except Exception:
+                    pass
+
+
 def reply(store, command):
     if command == "/help":
         return "<b>Пульт FRAME</b>\n\n" + "\n".join(f"/{name} — {label}" for name, label in COMMANDS.items())
+    if command == "/digest":
+        return daily_digest(store)
+    if command == "/poll":
+        store.db.runtime.update_one({"_id": "force_poll"}, {"$set": {"requested": now()}}, upsert=True)
+        store.event("poll_requested", actor="telegram_owner")
+        return "🔎 Внеплановая проверка источников поставлена в очередь."
+    if command == "/alerts":
+        s = alert_settings(store)
+        on = lambda v: "вкл" if v else "выкл"
+        return ("<b>FRAME · Уведомления</b>\n\n"
+                f"Комментарии: <b>{on(s['comments'])}</b>\n"
+                f"Подписчики/отписки: <b>{on(s['subscribers'])}</b>\n"
+                f"Заявки с сайта: <b>{on(s['feedback'])}</b>\n"
+                f"Ежедневная сводка: <b>{on(s['digest'])}</b>\n\n"
+                "Настраивается также в веб-панели.")
     if command in ("/start", "/stats", "/dashboard"):
         return weekly_summary(store)
     if command in ("/pause", "/resume"):
@@ -193,13 +363,19 @@ def run(store, telegram, stop, lease_ok):
     except Exception as exc:
         log.warning("Owner command menu could not initialize (%s)", type(exc).__name__)
     log.info("Owner-only Telegram controls ready")
+    by_channel, by_discussion = channel_index(store)
+    index_at = now()
     while not stop.is_set() and lease_ok.is_set():
         try:
+            if (now() - index_at).total_seconds() > 300:
+                by_channel, by_discussion = channel_index(store)
+                index_at = now()
             updates = telegram.call("getUpdates", {"offset": offset, "timeout": 14,
-                "limit": 20, "allowed_updates": ["message", "callback_query"]}, timeout=(5, 20))
+                "limit": 30, "allowed_updates": ["message", "callback_query", "chat_member", "message_reaction_count"]}, timeout=(5, 20))
             for update in updates:
                 if stop.is_set() or not lease_ok.is_set():
                     return
+                handle_analytics_update(store, update, by_channel, by_discussion, telegram=telegram, owner=owner)
                 command = owner_command(update, owner, bot["username"], now().timestamp())
                 callback = owner_callback(update, owner, bot["id"])
                 if command or callback:
@@ -224,6 +400,17 @@ def run(store, telegram, stop, lease_ok):
             if updates:
                 store.db.runtime.update_one({"_id": "owner_bot_offset"},
                     {"$max": {"offset": offset}}, upsert=True)
+            # Send daily digest at 21:00 Asia/Bishkek if enabled.
+            local_now = now().astimezone(ZoneInfo("Asia/Bishkek"))
+            today = local_now.date().isoformat()
+            if local_now.hour >= 21 and alert_settings(store).get("digest"):
+                sent_digest = store.db.runtime.find_one({"_id": "daily_digest"}) or {}
+                if sent_digest.get("day") != today:
+                    store.db.runtime.update_one({"_id": "daily_digest"}, {"$set": {"day": today, "at": now()}}, upsert=True)
+                    try:
+                        telegram.message(owner, daily_digest(store), panel_buttons("/stats"))
+                    except Exception:
+                        pass
         except DeliveryRejected as exc:
             stop.wait(max(30 if exc.code == 409 else 5, exc.retry_after))
         except Exception as exc:

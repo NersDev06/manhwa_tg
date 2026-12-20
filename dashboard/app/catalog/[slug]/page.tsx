@@ -10,6 +10,8 @@ import {
   Clock3,
 } from "lucide-react";
 import ChapterDirectory, { ReadingLink } from "@/components/chapter-directory";
+import CatalogTracker from "@/components/catalog-tracker";
+import FeedbackWidget from "@/components/feedback-widget";
 import {
   getBook,
   getBooks,
@@ -92,6 +94,7 @@ export default async function BookPage({
     .map((x) => x.book);
   return (
     <>
+      <CatalogTracker kind="site_title_view" slug={b.slug} title={b.title} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -116,19 +119,43 @@ export default async function BookPage({
             },
             {
               "@context": "https://schema.org",
-              "@type": "WebPage",
-              name: b.title + (b.channel ? " — главы на русском" : " — описание и где читать"),
+              "@type": "ComicSeries",
+              name: b.title,
+              alternateName: [b.english, ...b.aliases].filter(Boolean),
               url: CATALOG + "/" + b.slug,
               description: b.description,
-              about: {
-                "@type": "Book",
-                name: b.title,
-                alternateName: [b.english, ...b.aliases],
-                genre: b.genres,
-                image: new URL(b.cover, CATALOG).href,
-                sameAs: b.reference,
-              },
+              inLanguage: "ru",
+              genre: b.genres,
+              image: new URL(b.cover, CATALOG).href,
+              ...(b.chapters.length ? { numberOfEpisodes: b.chapters.length } : {}),
+              sameAs: b.reference,
             },
+            ...(b.channel
+              ? [
+                  {
+                    "@context": "https://schema.org",
+                    "@type": "FAQPage",
+                    mainEntity: [
+                      {
+                        "@type": "Question",
+                        name: `Сколько глав вышло у «${b.title}» на русском?`,
+                        acceptedAnswer: {
+                          "@type": "Answer",
+                          text: `В Telegram-канале FRAME сейчас опубликовано ${chaptersLabel(b.chapters.length)}${last ? ` (последняя — глава ${last.number})` : ""}.`,
+                        },
+                      },
+                      {
+                        "@type": "Question",
+                        name: `Как читать «${b.title}» в Telegram?`,
+                        acceptedAnswer: {
+                          "@type": "Answer",
+                          text: `Откройте нужную главу из оглавления на этой странице — она откроется прямо в Telegram-канале в формате PDF без регистрации.`,
+                        },
+                      },
+                    ],
+                  },
+                ]
+              : []),
           ]),
         }}
       />
@@ -165,7 +192,7 @@ export default async function BookPage({
           <p className="lib-detail-lead">{b.description}</p>
           <div className="lib-detail-actions">
             {first && (
-              <ReadingLink slug={b.slug} chapter={first} className="lib-button">
+              <ReadingLink slug={b.slug} title={b.title} chapter={first} className="lib-button">
                 Читать с начала <ArrowUpRight size={17} />
               </ReadingLink>
             )}
@@ -246,7 +273,7 @@ export default async function BookPage({
         </div>
       </section>
       {b.channel && <>
-        <ChapterDirectory slug={b.slug} chapters={b.chapters} />
+        <ChapterDirectory slug={b.slug} title={b.title} chapters={b.chapters} />
         <section className="lib-channel-callout">
         <div>
           <span className="lib-kicker">ПРОДОЛЖЕНИЕ — В КАНАЛЕ</span>
@@ -255,14 +282,15 @@ export default async function BookPage({
             В канале «{b.title}» появляются новые главы.
           </p>
         </div>
-        <a
-          href={b.channel}
-          className="lib-button"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Открыть Telegram-канал <ArrowUpRight size={18} />
-        </a>
+          <a
+            href={b.channel}
+            className="lib-button"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Открыть Telegram-канал <ArrowUpRight size={18} />
+          </a>
+          <FeedbackWidget defaultTitle={b.title} label="Сообщить о проблеме" />
         </section>
       </>}
       <section className="lib-related">

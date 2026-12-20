@@ -29,6 +29,13 @@ class Store:
         self.db.channel_audience.create_index('at', expireAfterSeconds=90 * 86400)
         self.db.channel_audience.create_index('day')
         self.db.outbox.create_index([('kind', 1), ('status', 1), ('created', 1)])
+        self.db.activity.create_index('at', expireAfterSeconds=90 * 86400)
+        self.db.activity.create_index([('at', -1)])
+        self.db.activity.create_index([('kind', 1), ('at', -1)])
+        self.db.activity.create_index([('subscription', 1), ('at', -1)])
+        self.db.analytics_daily.create_index('day')
+        self.db.feedback.create_index([('created', -1)])
+        self.db.feedback.create_index('status')
 
     def event(self, kind, subscription=None, job=None, **fields):
         try:
@@ -38,6 +45,24 @@ class Store:
             # Telemetry must never change a confirmed delivery into a retry.
             import logging
             logging.getLogger(__name__).warning('Event history temporarily unavailable')
+
+    def record_activity(self, kind, subscription=None, daily_inc=None, **fields):
+        try:
+            at = now()
+            doc = {'at': at, 'kind': kind, 'subscription': subscription, **fields}
+            self.db.activity.insert_one(doc)
+            if daily_inc:
+                day = at.astimezone(ZoneInfo("Asia/Bishkek")).date().isoformat()
+                scope = subscription or 'site'
+                self.db.analytics_daily.update_one(
+                    {'_id': f'{day}:{scope}'},
+                    {'$setOnInsert': {'day': day, 'subscription': subscription},
+                     '$inc': daily_inc, '$set': {'updated': at}},
+                    upsert=True,
+                )
+        except Exception:
+            import logging
+            logging.getLogger(__name__).warning('Activity telemetry temporarily unavailable')
 
     def acquire(self):
         try:

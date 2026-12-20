@@ -6,8 +6,11 @@ import {
   Search,
 } from "lucide-react";
 import LibraryExplorer from "@/components/library-explorer";
+import CatalogTracker from "@/components/catalog-tracker";
+import FeedbackWidget from "@/components/feedback-widget";
 import {
   CATALOG,
+  SITE,
   getBooks,
   summarize,
   jsonLd,
@@ -52,24 +55,66 @@ export default async function CatalogPage() {
     .sort((a, b) => b.at.localeCompare(a.at));
   return (
     <>
+      <CatalogTracker kind="site_page_view" title="Каталог FRAME" />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: jsonLd({
-            "@context": "https://schema.org",
-            "@type": "CollectionPage",
-            name: "FRAME — каталог манхвы и манги на русском",
-            url: CATALOG,
-            mainEntity: {
-              "@type": "ItemList",
-              itemListElement: books.map((b, i) => ({
-                "@type": "ListItem",
-                position: i + 1,
-                url: CATALOG + "/" + b.slug,
-                name: b.title,
-              })),
+          __html: jsonLd([
+            {
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              name: "FRAME — каталог манхвы и манги",
+              url: SITE,
+              inLanguage: "ru-RU",
+              potentialAction: {
+                "@type": "SearchAction",
+                target: {
+                  "@type": "EntryPoint",
+                  urlTemplate: CATALOG + "/?q={search_term_string}",
+                },
+                "query-input": "required name=search_term_string",
+              },
             },
-          }),
+            {
+              "@context": "https://schema.org",
+              "@type": "CollectionPage",
+              name: "FRAME — каталог манхвы и манги на русском",
+              url: CATALOG,
+              inLanguage: "ru-RU",
+              mainEntity: {
+                "@type": "ItemList",
+                numberOfItems: books.length,
+                itemListElement: books.map((b, i) => ({
+                  "@type": "ListItem",
+                  position: i + 1,
+                  url: CATALOG + "/" + b.slug,
+                  name: b.title,
+                })),
+              },
+            },
+            {
+              "@context": "https://schema.org",
+              "@type": "FAQPage",
+              mainEntity: [
+                {
+                  "@type": "Question",
+                  name: "Где находятся сами главы манхвы?",
+                  acceptedAnswer: {
+                    "@type": "Answer",
+                    text: "У тайтлов с Telegram-каналом есть оглавление и прямые ссылки на опубликованные PDF-главы. У редакционных рекомендаций — ссылка на страницу издателя.",
+                  },
+                },
+                {
+                  "@type": "Question",
+                  name: "Нужна ли регистрация на сайте FRAME?",
+                  acceptedAnswer: {
+                    "@type": "Answer",
+                    text: "Каталог и оглавления открыты без регистрации. Для перехода к главам и подписки на каналы используется Telegram.",
+                  },
+                },
+              ],
+            },
+          ]),
         }}
       />
       <section className="lib-hero lib-masthead">
@@ -84,6 +129,7 @@ export default async function CatalogPage() {
             <a href="#titles" className="lib-outline">
               Найти тайтл <Search size={16} />
             </a>
+            <FeedbackWidget label="Предложить манхву" />
           </div>
           <div className="lib-hero-numbers">
             <span>

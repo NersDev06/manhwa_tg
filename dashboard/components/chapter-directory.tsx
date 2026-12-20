@@ -4,21 +4,27 @@ import { Search, ArrowUpRight, Bookmark, Check, ChevronLeft, ChevronRight } from
 import { chaptersLabel } from "@/lib/wording";
 import type { Chapter } from "@/lib/library-types";
 import { readingChanged, readingKey, saveReadingPosition } from "@/lib/reading-position";
+import { trackEvent } from "@/lib/track";
 import type { ReactNode } from "react";
 
-export function ReadingLink({ slug, chapter, className, children }: {
-  slug: string; chapter: Chapter; className: string; children: ReactNode;
+export function ReadingLink({ slug, title, chapter, className, children }: {
+  slug: string; title?: string; chapter: Chapter; className: string; children: ReactNode;
 }) {
   const url = chapter.urls[0];
   return <a href={url} target="_blank" rel="noopener noreferrer" className={className}
-    onClick={() => saveReadingPosition(slug, chapter.number, url)}>{children}</a>;
+    onClick={() => {
+      saveReadingPosition(slug, chapter.number, url);
+      trackEvent({ kind: "site_telegram_click", slug, title, chapter: chapter.number });
+    }}>{children}</a>;
 }
 
 export default function ChapterDirectory({
   slug,
+  title,
   chapters,
 }: {
   slug: string;
+  title?: string;
   chapters: Chapter[];
 }) {
   const [query, setQuery] = useState(""),
@@ -62,6 +68,7 @@ export default function ChapterDirectory({
     const value = { number: c.number, url };
     setResume(value);
     saveReadingPosition(slug, c.number, url);
+    trackEvent({ kind: "site_telegram_click", slug, title, chapter: c.number });
   }
   const active = resume ? chapters.findIndex((chapter) => chapter.urls.includes(resume.url)) : -1;
   const previous = active > 0 ? chapters[active - 1] : undefined;

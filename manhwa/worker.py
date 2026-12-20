@@ -50,7 +50,7 @@ class Worker:
             self.state(database_bytes=stats.get('dataSize', 0) + stats.get('indexSize', 0))
         except Exception:
             pass
-        for sub in self.store.subs.find({'enabled': True}):
+        for sub in self.store.subs.find({}):
             try:
                 chat = self.telegram.call('getChat', {'chat_id': sub['channel']})
                 count = self.telegram.call('getChatMemberCount', {'chat_id': sub['channel']})
@@ -61,8 +61,8 @@ class Worker:
                 day = measured.astimezone(ZoneInfo("Asia/Bishkek")).date().isoformat()
                 self.store.db.channel_audience.update_one(
                     {"_id": f'{sub["_id"]}:{day}'},
-                    {"$setOnInsert": {"subscription": sub["_id"], "day": day,
-                                      "at": measured, "subscribers": count}},
+                    {"$setOnInsert": {"subscription": sub["_id"], "day": day, "at": measured},
+                     "$set": {"subscribers": count, "updated": measured}},
                     upsert=True,
                 )
             except Exception as exc:
@@ -94,8 +94,9 @@ class Worker:
                 log.warning('Expansion enrollment deferred for %s (%s)', row['slug'], type(exc).__name__)
 
     def discover(self):
+        force = self.store.db.runtime.find_one_and_delete({'_id': 'force_poll'}) is not None
         for sub in self.store.subs.find({'enabled': True}):
-            if sub.get('checked') and (now() - sub['checked'].replace(tzinfo=now().tzinfo)).total_seconds() < self.poll_seconds:
+            if not force and sub.get('checked') and (now() - sub['checked'].replace(tzinfo=now().tzinfo)).total_seconds() < self.poll_seconds:
                 continue
             try:
                 title, chapters = self.source.chapters(sub['url'])
@@ -214,6 +215,10 @@ class Worker:
                 spool.clean(job)
                 self.state(stage='idle', job=None)
                 self.store.event('published', job['subscription'], job['_id'], number=str(job['number']), source=stats.get('source'), pages=stats['pdf_pages'])
+                self.store.record_activity('chapter_published', job['subscription'],
+                    daily_inc={'chapters_published': 1},
+                    chapter=str(job['number']), title=job['title'].split(' / ')[0],
+                    source=stats.get('source'), pages=stats['pdf_pages'])
                 log.info('Published job %s (%s PDF pages)', job['_id'], stats['pdf_pages'])
         except WorkerStopping:
             if self.lease_ok.is_set():
